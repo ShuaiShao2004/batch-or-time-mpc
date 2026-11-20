@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import tomllib
 from unittest.mock import patch
 
 import jax
@@ -20,9 +21,20 @@ def main() -> None:
     parser.add_argument("output", type=Path)
     parser.add_argument("--steps", type=int, default=9)
     parser.add_argument("--forward-speed", type=float, default=0.2)
+    parser.add_argument("--plan", type=Path, help="TOML trajectory plan")
     args = parser.parse_args()
-    if args.steps < 1:
-        parser.error("--steps must be positive")
+    if args.plan:
+        plan = tomllib.loads(args.plan.read_text())
+        simulation = plan["simulation"]
+        steps = simulation["steps"]
+        seeds = simulation["seeds"]
+        joint_noise = simulation["joint_noise_rad"]
+        scenarios = plan["scenarios"]
+    else:
+        steps, seeds, joint_noise = args.steps, [0], 0.0
+        scenarios = [{"name": "straight", "forward_speed": args.forward_speed, "yaw_rate": 0.0}]
+    if steps < 1 or not seeds or not scenarios:
+        parser.error("the plan must specify positive steps, seeds, and scenarios")
     args.output.mkdir(parents=True, exist_ok=False)
     checkout = Path(config.__file__).resolve().parents[2]
     revisions = json.loads((checkout / "source-revisions.json").read_text())
@@ -41,16 +53,12 @@ def main() -> None:
     def feet():
         return jnp.asarray(sim.geom_positions(data, frame_ids))
 
-    data.qpos[:] = np.concatenate((config.p0, config.quat0, config.q0))
-    mujoco.mj_forward(model, data)
-    carry = jax.jit(wrapper.reset)(wrapper.make_data(), data.qpos, data.qvel, feet())
-    command = jnp.asarray([
-        args.forward_speed, 0, 0, 0, 0, 0, config.robot_height,
-    ], dtype=jnp.float32)
-    state_dtype = carry.X0.dtype
+    initial_position = np.concatenate((config.p0, config.quat0, config.q0))
+    reset_controller = jax.jit(wrapper.reset)
+    state_dtype = wrapper.initial_state.dtype
 
     @jax.jit
-    def solve_once(mpc_data, position, velocity, foot, contact):
+    def solve_once(mpc_data, position, velocity, foot, contact, command):
         state = (
             wrapper.initial_state
             .at[wrapper.qpos_slice].set(position)
@@ -64,6 +72,7 @@ def main() -> None:
     traced = []
     saved = 0
     step = 0
+    trajectory = {}
 
     def record(*arrays):
         nonlocal saved
@@ -74,7 +83,8 @@ def main() -> None:
             **revisions,
             "simulation_step": step,
             "capture_index": saved,
-            "forward_speed_mps": args.forward_speed,
+            **trajectory,
+            "base_height_m": float(data.qpos[2]),
             "source_dtype": str(problem.A.dtype),
         })
         saved += 1
@@ -95,22 +105,49 @@ def main() -> None:
     with patch.object(optimizers, "tvlqr", capture_backward), patch.object(
         optimizers, "rollout", capture_forward
     ):
-        for step in range(args.steps):
-            if step % control_period == 0:
-                contact = jnp.asarray(sim.estimate_contacts(data, frame_ids))
-                carry, control = solve_once(
-                    carry,
-                    jnp.asarray(data.qpos, dtype=state_dtype),
-                    jnp.asarray(data.qvel, dtype=state_dtype),
-                    feet(),
-                    contact,
+        for seed in seeds:
+            rng = np.random.default_rng(seed)
+            perturbation = rng.normal(0, joint_noise, config.n_joints)
+            for scenario in scenarios:
+                name = scenario["name"]
+                forward, yaw = scenario["forward_speed"], scenario["yaw_rate"]
+                trajectory = {
+                    "trajectory": f"{name}-seed{seed}",
+                    "scenario": name,
+                    "seed": seed,
+                    "forward_speed_mps": forward,
+                    "yaw_rate_rad_s": yaw,
+                    "initial_joint_noise_rad": joint_noise,
+                }
+                mujoco.mj_resetData(model, data)
+                data.qpos[:] = initial_position
+                data.qpos[-config.n_joints:] += perturbation
+                mujoco.mj_forward(model, data)
+                carry = reset_controller(
+                    wrapper.make_data(), data.qpos, data.qvel, feet()
                 )
-                control.block_until_ready()
-                jax.effects_barrier()
-                if not np.isfinite(control).all():
-                    raise RuntimeError(f"Non-finite control at simulation step {step}")
-                data.ctrl[:] = np.asarray(control)
-            mujoco.mj_step(model, data)
+                command = jnp.asarray(
+                    [forward, 0, 0, 0, 0, yaw, config.robot_height], dtype=state_dtype
+                )
+                first_capture = saved
+                for step in range(steps):
+                    if step % control_period == 0:
+                        contact = jnp.asarray(sim.estimate_contacts(data, frame_ids))
+                        carry, control = solve_once(
+                            carry,
+                            jnp.asarray(data.qpos, dtype=state_dtype),
+                            jnp.asarray(data.qvel, dtype=state_dtype),
+                            feet(),
+                            contact,
+                            command,
+                        )
+                        control.block_until_ready()
+                        jax.effects_barrier()
+                        if not np.isfinite(control).all():
+                            raise RuntimeError(f"Non-finite control in {name} at step {step}")
+                        data.ctrl[:] = np.asarray(control)
+                    mujoco.mj_step(model, data)
+                print(f"{name}, seed={seed}: exported {saved - first_capture} subproblems", flush=True)
 
     if saved == 0:
         raise RuntimeError("No LQ subproblems captured")

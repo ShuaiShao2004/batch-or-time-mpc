@@ -1,0 +1,31 @@
+[simulation]
+steps = 64
+seeds = [11, 29]
+joint_noise_rad = 0.002
+
+[[scenarios]]
+name = "stand"
+forward_speed = 0.0
+yaw_rate = 0.0
+
+[[scenarios]]
+name = "straight"
+forward_speed = 0.2
+yaw_rate = 0.0
+
+[[scenarios]]
+name = "left"
+forward_speed = 0.15
+yaw_rate = 0.25
+
+[[scenarios]]
+name = "right"
+forward_speed = 0.15
+yaw_rate = -0.25
+
+[benchmark]
+batch_sizes = [1, 4, 16, 32, 64]
+warmups = 5
+rounds = 3
+repeats_per_round = 20
+seed = 1729
