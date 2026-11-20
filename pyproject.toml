@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "batch-or-time-mpc"
+version = "0.1.0"
+description = "GPU benchmarks for robot MPC linear-quadratic subproblems"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "jax==0.7.2",
+    "numpy>=1.26",
+    "scipy>=1.13",
+]
+
+[project.optional-dependencies]
+cuda = ["jax[cuda12]==0.7.2"]
+sim = [
+    "mujoco==3.3.7",
+    "mujoco-mjx==3.3.7",
+    "trajax @ git+https://github.com/google/trajax.git@c94a637c5a397b3d4100153f25b4b165507b5b20",
+]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
