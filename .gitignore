@@ -1,0 +1,19 @@
+# Python environments and build outputs
+.venv/
+.pixi/
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+
+# Tool caches and local settings
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+.env
+
+# Generated datasets and experiment runs
+/data/
+/runs/
