@@ -1,0 +1,322 @@
+{
+ "go2|16|float32|mpx_scan": {
+  "intercept": 753626.535775336,
+  "slope": 3362477.464224664
+ },
+ "go2|16|float32|mpx_serial": {
+  "intercept": -535235.6415140415,
+  "slope": 1304195.6415140415
+ },
+ "go2|16|float64|mpx_scan": {
+  "intercept": 1136724.0654456653,
+  "slope": 6723443.934554335
+ },
+ "go2|16|float64|mpx_serial": {
+  "intercept": -1078760.4630036629,
+  "slope": 2613224.463003663
+ },
+ "go2|25|float64|mpx_scan": {
+  "intercept": 1917897.7816849817,
+  "slope": 10266502.218315018
+ },
+ "go2|25|float64|mpx_serial": {
+  "intercept": -1706081.555067155,
+  "slope": 3983081.555067155
+ },
+ "go2|32|float64|mpx_scan": {
+  "intercept": 3373675.4461538456,
+  "slope": 12789732.553846154
+ },
+ "go2|32|float64|mpx_serial": {
+  "intercept": -2207724.0263736267,
+  "slope": 5050732.026373627
+ },
+ "go2|64|float64|mpx_scan": {
+  "intercept": 5103534.900122099,
+  "slope": 26000025.0998779
+ },
+ "go2|64|float64|mpx_serial": {
+  "intercept": -4401668.032234432,
+  "slope": 9931396.032234432
+ },
+ "go2|128|float64|mpx_serial": {
+  "intercept": -8667669.661538463,
+  "slope": 19692693.661538463
+ },
+ "go2|256|float32|mpx_serial": {
+  "intercept": -8598748.522588521,
+  "slope": 19608156.52258852
+ },
+ "go2|256|float64|mpx_serial": {
+  "intercept": -17199672.920146517,
+  "slope": 39215288.92014652
+ },
+ "go2|512|float32|mpx_serial": {
+  "intercept": -17130751.78119658,
+  "slope": 39130751.78119658
+ },
+ "go2|512|float64|mpx_serial": {
+  "intercept": -34263679.43736264,
+  "slope": 78260479.43736264
+ },
+ "h1|25|float32|mpx_serial": {
+  "intercept": -1364350.187057387,
+  "slope": 3199734.187057387
+ },
+ "h1|25|float64|mpx_scan": {
+  "intercept": 3905806.861050062,
+  "slope": 14908457.138949938
+ },
+ "h1|25|float64|mpx_serial": {
+  "intercept": -2704245.30989011,
+  "slope": 6398437.30989011
+ },
+ "h1|64|float64|mpx_serial": {
+  "intercept": -6899117.7611721605,
+  "slope": 15956989.76117216
+ },
+ "h1|128|float32|mpx_serial": {
+  "intercept": -6791495.486202687,
+  "slope": 15825711.486202687
+ },
+ "h1|128|float64|mpx_serial": {
+  "intercept": -13584910.159706961,
+  "slope": 31650398.15970696
+ },
+ "quad|16|float32|mpx_scan": {
+  "intercept": 39976.800976800965,
+  "slope": 147183.19902319903
+ },
+ "quad|16|float32|mpx_serial": {
+  "intercept": -21414.00927960928,
+  "slope": 62966.00927960928
+ },
+ "quad|16|float64|mpx_scan": {
+  "intercept": 30341.886202686175,
+  "slope": 286306.1137973138
+ },
+ "quad|16|float64|mpx_serial": {
+  "intercept": -45035.83882783883,
+  "slope": 123915.83882783883
+ },
+ "quad|64|float64|mpx_scan": {
+  "intercept": 48661.35873015877,
+  "slope": 1188322.6412698412
+ },
+ "quad|64|float64|mpx_serial": {
+  "intercept": -186862.526984127,
+  "slope": 469774.526984127
+ },
+ "quad|128|float64|mpx_scan": {
+  "intercept": 446243.9247863246,
+  "slope": 2392004.0752136754
+ },
+ "quad|128|float64|mpx_serial": {
+  "intercept": -369179.16288156284,
+  "slope": 930619.1628815628
+ },
+ "quad|256|float64|mpx_scan": {
+  "intercept": 689660.9152625157,
+  "slope": 4878315.084737484
+ },
+ "quad|256|float64|mpx_serial": {
+  "intercept": -733812.4346764346,
+  "slope": 1852308.4346764346
+ },
+ "quad|512|float32|mpx_scan": {
+  "intercept": 732805.5111111114,
+  "slope": 4617346.488888889
+ },
+ "quad|512|float32|mpx_serial": {
+  "intercept": -730819.6415140415,
+  "slope": 1848339.6415140415
+ },
+ "quad|512|float64|mpx_scan": {
+  "intercept": 2675743.2400488406,
+  "slope": 9561800.75995116
+ },
+ "quad|512|float64|mpx_serial": {
+  "intercept": -1463078.9782661782,
+  "slope": 3695686.978266178
+ },
+ "srbd|16|float32|mpx_scan": {
+  "intercept": 66991.08376068377,
+  "slope": 211736.91623931623
+ },
+ "srbd|16|float32|mpx_serial": {
+  "intercept": -37217.867643467645,
+  "slope": 125025.86764346765
+ },
+ "srbd|16|float64|mpx_scan": {
+  "intercept": 64966.40195360198,
+  "slope": 421505.598046398
+ },
+ "srbd|16|float64|mpx_serial": {
+  "intercept": -76355.42271062272,
+  "slope": 248003.42271062272
+ },
+ "syn-n16|25|float32|mpx_scan": {
+  "intercept": 99974.07765567768,
+  "slope": 391169.9223443223
+ },
+ "syn-n16|25|float32|mpx_serial": {
+  "intercept": -64448.64078144077,
+  "slope": 172928.64078144077
+ },
+ "syn-n16|25|float64|mpx_scan": {
+  "intercept": 62124.837118437164,
+  "slope": 795931.1628815628
+ },
+ "syn-n16|25|float64|mpx_serial": {
+  "intercept": -134785.81294261292,
+  "slope": 344961.8129426129
+ },
+ "syn-n16|64|float64|mpx_scan": {
+  "intercept": 176485.00708180713,
+  "slope": 2100322.992918193
+ },
+ "syn-n16|64|float64|mpx_serial": {
+  "intercept": -342452.5753357754,
+  "slope": 859060.5753357754
+ },
+ "syn-n16|128|float64|mpx_scan": {
+  "intercept": 432545.0842490839,
+  "slope": 4230438.915750916
+ },
+ "syn-n16|128|float64|mpx_serial": {
+  "intercept": -675333.9702075701,
+  "slope": 1702917.9702075701
+ },
+ "syn-n16|256|float64|mpx_scan": {
+  "intercept": 769904.8849816844,
+  "slope": 8509527.115018316
+ },
+ "syn-n16|256|float64|mpx_serial": {
+  "intercept": -1341096.7599511598,
+  "slope": 3390632.75995116
+ },
+ "syn-n16|512|float64|mpx_scan": {
+  "intercept": 2805214.7868131865,
+  "slope": 15858665.213186814
+ },
+ "syn-n16|512|float64|mpx_serial": {
+  "intercept": -2672622.3394383397,
+  "slope": 6766062.33943834
+ },
+ "syn-n32|25|float32|mpx_scan": {
+  "intercept": 217134.49377289368,
+  "slope": 1545973.5062271063
+ },
+ "syn-n32|25|float32|mpx_serial": {
+  "intercept": -264693.59120879124,
+  "slope": 650833.5912087912
+ },
+ "syn-n32|25|float64|mpx_scan": {
+  "intercept": 570944.9357753359,
+  "slope": 3090367.064224664
+ },
+ "syn-n32|25|float64|mpx_serial": {
+  "intercept": -533867.244932845,
+  "slope": 1299875.244932845
+ },
+ "syn-n32|64|float64|mpx_scan": {
+  "intercept": 1041463.8710622713,
+  "slope": 8156944.128937729
+ },
+ "syn-n32|64|float64|mpx_serial": {
+  "intercept": -1336695.3103785105,
+  "slope": 3246327.3103785105
+ },
+ "syn-n32|128|float64|mpx_scan": {
+  "intercept": 2292070.507448107,
+  "slope": 15617249.492551893
+ },
+ "syn-n32|128|float64|mpx_serial": {
+  "intercept": -2633139.9501831504,
+  "slope": 6440243.95018315
+ },
+ "syn-n32|256|float64|mpx_serial": {
+  "intercept": -5226541.479853479,
+  "slope": 12828589.47985348
+ },
+ "syn-n32|512|float64|mpx_serial": {
+  "intercept": -10413344.28913309,
+  "slope": 25605280.28913309
+ },
+ "syn-n64|25|float32|mpx_serial": {
+  "intercept": -1069342.1636141636,
+  "slope": 2569950.1636141636
+ },
+ "syn-n64|25|float64|mpx_serial": {
+  "intercept": -2120118.700854701,
+  "slope": 5138870.700854701
+ },
+ "syn-n64|64|float64|mpx_serial": {
+  "intercept": -5306608.965079365,
+  "slope": 12834928.965079365
+ },
+ "syn-n64|256|float32|mpx_serial": {
+  "intercept": -10432036.415140416,
+  "slope": 25367972.415140416
+ },
+ "syn-n64|512|float32|mpx_serial": {
+  "intercept": -20783107.78217338,
+  "slope": 50634627.78217338
+ },
+ "syn-n8|25|float32|mpx_scan": {
+  "intercept": 35559.10134310134,
+  "slope": 96444.89865689866
+ },
+ "syn-n8|25|float32|mpx_serial": {
+  "intercept": -12727.95115995116,
+  "slope": 45459.95115995116
+ },
+ "syn-n8|25|float64|mpx_scan": {
+  "intercept": 21611.13357753359,
+  "slope": 206212.8664224664
+ },
+ "syn-n8|25|float64|mpx_serial": {
+  "intercept": -30336.31257631257,
+  "slope": 90808.31257631257
+ },
+ "syn-n8|64|float32|mpx_scan": {
+  "intercept": 55480.33992673992,
+  "slope": 253951.66007326008
+ },
+ "syn-n8|64|float32|mpx_serial": {
+  "intercept": -41154.89133089133,
+  "slope": 112546.89133089133
+ },
+ "syn-n8|64|float64|mpx_scan": {
+  "intercept": 146141.7865689866,
+  "slope": 544554.2134310134
+ },
+ "syn-n8|64|float64|mpx_serial": {
+  "intercept": -84693.64590964591,
+  "slope": 224789.64590964591
+ },
+ "syn-n8|128|float64|mpx_scan": {
+  "intercept": 41153.71721611731,
+  "slope": 1091910.2827838827
+ },
+ "syn-n8|128|float64|mpx_serial": {
+  "intercept": -168794.30329670332,
+  "slope": 445082.3032967033
+ },
+ "syn-n8|256|float64|mpx_scan": {
+  "intercept": -6412.395604395773,
+  "slope": 2196244.395604396
+ },
+ "syn-n8|256|float64|mpx_serial": {
+  "intercept": -336771.5633699633,
+  "slope": 885443.5633699633
+ },
+ "syn-n8|512|float64|mpx_scan": {
+  "intercept": 226922.00830280874,
+  "slope": 4419485.991697191
+ },
+ "syn-n8|512|float64|mpx_serial": {
+  "intercept": -672726.0835164834,
+  "slope": 1766166.0835164834
+ }
+}
