@@ -28,6 +28,10 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+baselines = [
+    { name = "absl-py", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "jax-bidirectional-tree-rake-compress", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+]
 cuda = [
     { name = "jax", extra = ["cuda12"], marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
 ]
@@ -47,8 +51,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "absl-py", marker = "extra == 'baselines'", specifier = ">=2" },
     { name = "jax", specifier = "==0.7.2" },
     { name = "jax", extras = ["cuda12"], marker = "extra == 'cuda'", specifier = "==0.7.2" },
+    { name = "jax-bidirectional-tree-rake-compress", marker = "extra == 'baselines'", specifier = "==0.3.6" },
     { name = "matplotlib", marker = "extra == 'plots'", specifier = ">=3.8" },
     { name = "mujoco", marker = "extra == 'sim'", specifier = "==3.3.7" },
     { name = "mujoco-mjx", marker = "extra == 'sim'", specifier = "==3.3.7" },
@@ -56,7 +62,7 @@ requires-dist = [
     { name = "scipy", specifier = ">=1.13" },
     { name = "trajax", marker = "extra == 'sim'", git = "https://github.com/google/trajax.git?rev=c94a637c5a397b3d4100153f25b4b165507b5b20" },
 ]
-provides-extras = ["plots", "cuda", "sim"]
+provides-extras = ["plots", "cuda", "baselines", "sim"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]
@@ -159,6 +165,19 @@ wheels = [
 cuda12 = [
     { name = "jax-cuda12-plugin", extra = ["with-cuda"], marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
     { name = "jaxlib", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+]
+
+[[package]]
+name = "jax-bidirectional-tree-rake-compress"
+version = "0.3.6"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "jax", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "numpy", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/28/63/cc98b423278dc82e074ef3e1daa3fd7530de93fdd7b8bcf8f8a8b4a5e8a3/jax_bidirectional_tree_rake_compress-0.3.6.tar.gz", hash = "sha256:6d9d874a8ced952417a23e0e432a6cce5355f3edfdc83970365702180639fa27", size = 33879, upload-time = "2026-08-01T00:02:30.261Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d3/60/ec5ede3ec7ed0c3ff6f776e544436c4e57f433177241dd5280faa80b1da5/jax_bidirectional_tree_rake_compress-0.3.6-py3-none-any.whl", hash = "sha256:04fa76a6c4adf5608536213662978e34769a42cd5fe7a087eac125e5ef8ddf17", size = 18074, upload-time = "2026-08-01T00:02:28.813Z" },
 ]
 
 [[package]]

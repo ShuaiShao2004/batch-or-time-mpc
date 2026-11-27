@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 
 MPX_REVISION = "76ac402434ea2e6b33ba63ea2b2b52be7188f653"
 SOLVER_REVISION = "2b7cbac2bc34750903bc83722affff2237a12b15"
+REGULARIZED_LQR_REVISION = "eaa9d511ac361b38c548df990e9624acc0371664"
 OSQP_URL = "https://raw.githubusercontent.com/osqp/osqp/v1.0.0/docs/examples/mpc.rst"
 
 
@@ -155,6 +156,24 @@ def fetch_robots(source_dir: Path, solver: Path) -> None:
         stage.rename(target)
 
 
+def fetch_regularized_lqr(source_dir: Path) -> None:
+    """joaospinto/regularized_lqr_jax at a pinned commit, used as a vendored baseline. Its
+    metadata asks for Python 3.12, so it is put on PYTHONPATH instead of being installed."""
+    target = source_dir / "regularized_lqr_jax"
+    if target.is_dir():
+        return
+    url = f"https://codeload.github.com/joaospinto/regularized_lqr_jax/tar.gz/{REGULARIZED_LQR_REVISION}"
+    with TemporaryDirectory(dir=source_dir) as temp:
+        stage = Path(temp)
+        archive = stage / "rlqr.tar.gz"
+        archive.write_bytes(download(url))
+        with tarfile.open(archive) as tar:
+            tar.extractall(stage, filter="data")
+        tree = stage / f"regularized_lqr_jax-{REGULARIZED_LQR_REVISION}"
+        (tree / "source-revisions.json").write_text(json.dumps({"commit": REGULARIZED_LQR_REVISION}) + "\n")
+        tree.rename(target)
+
+
 def main() -> None:
     source_dir = Path(__file__).resolve().parents[1] / "data/upstream"
     source_dir.mkdir(parents=True, exist_ok=True)
@@ -164,6 +183,7 @@ def main() -> None:
     solver = fetch_solver(source_dir)
     fetch_go2(source_dir, solver)
     fetch_robots(source_dir, solver)
+    fetch_regularized_lqr(source_dir)
     print(f"Sources ready in {source_dir}")
 
 

@@ -16,6 +16,10 @@ dependencies = [
 [project.optional-dependencies]
 plots = ["matplotlib>=3.8"]
 cuda = ["jax[cuda12]==0.7.2"]
+baselines = [
+    "jax-bidirectional-tree-rake-compress==0.3.6",
+    "absl-py>=2",
+]
 sim = [
     "mujoco==3.3.7",
     "mujoco-mjx==3.3.7",

@@ -145,3 +145,33 @@ def _scan_solve():
         return K, k, P, p
 
     return _compose(backward, mpx.rollout_gpu)
+
+
+def _regularized_lqr(parallel: bool):
+    """joaospinto/regularized_lqr_jax (arXiv:2509.16370) with zero dual regularization, which
+    makes its KKT system identical to ours: x_0 = c_0, x_{t+1} = A x_t + B u_t + c_{t+1}.
+    Factorization and solve are both inside the timed function."""
+    from regularized_lqr_jax import solver as rlqr
+    from regularized_lqr_jax.types import FactorizationInputs, SolveInputs
+
+    factor = rlqr.factor_parallel if parallel else rlqr.factor
+    solve_rhs = rlqr.solve_parallel if parallel else rlqr.solve
+
+    def solve(case):
+        n = case.A.shape[-1]
+        lhs = FactorizationInputs(A=case.A, B=case.B, Q=case.Q, M=case.M, R=case.R,
+                                  Δ_L=jnp.zeros((case.Q.shape[0], n, n), case.Q.dtype))
+        out = solve_rhs(lhs, factor(lhs), SolveInputs(q=case.q, r=case.r, c=case.c))
+        return out.X, out.U
+
+    return solve
+
+
+@register("rlqr_serial")
+def _rlqr_serial():
+    return _regularized_lqr(parallel=False)
+
+
+@register("rlqr_scan")
+def _rlqr_scan():
+    return _regularized_lqr(parallel=True)
