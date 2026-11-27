@@ -15,6 +15,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--horizon", type=int, help="planning steps; defaults to the example's N")
     args = parser.parse_args()
 
     source = args.source.read_bytes()
@@ -36,7 +37,7 @@ def main() -> None:
     reference = np.array(ast.literal_eval(constants["xr"].args[0]))
     initial = np.zeros(ast.literal_eval(constants["x0"].args[0]))
     control_cost = ast.literal_eval(constants["R"].left) * np.eye(actuation.shape[1])
-    horizon = ast.literal_eval(constants["N"])
+    horizon = args.horizon or ast.literal_eval(constants["N"])
     n, m = actuation.shape
 
     problem = LQProblem(
@@ -53,6 +54,8 @@ def main() -> None:
         "source": "https://github.com/osqp/osqp/blob/v1.0.0/docs/examples/mpc.rst",
         "source_sha256": hashlib.sha256(source).hexdigest(),
         "kind": "linear-quadcopter-equality-lq",
+        "robot": "quadrotor",
+        "N": horizon,
     })
     print(f"{args.output}: N={horizon}, n={n}, m={m}")
 

@@ -1,0 +1,40 @@
+# LQ workload set exported from mpx controllers in MuJoCo (scripts/export_workloads.py).
+# Every (robot, horizon) pair gets len(seeds) x len(scenarios) trajectories of mpc_calls
+# captured subproblems each.
+
+robots = ["srbd", "go2_inv", "go2", "h1"]
+horizons = [16, 25, 32, 64, 128, 256, 512]
+
+# Only strictly convex subproblems are kept (every Riccati matrix R + B'PB positive definite).
+# When some are rejected, further trajectories with seeds 1000, 1001, ... are simulated until
+# `inputs` subproblems are kept or `max_trajectories` trajectories have run.
+[selection]
+convex_only = true
+inputs = 256
+max_trajectories = 400
+
+[simulation]
+mpc_calls = 16
+seeds = [11, 29, 47, 83]
+joint_noise_rad = 0.002
+reduction_checks = 2
+
+[[scenarios]]
+name = "stand"
+forward_speed = 0.0
+yaw_rate = 0.0
+
+[[scenarios]]
+name = "straight"
+forward_speed = 0.2
+yaw_rate = 0.0
+
+[[scenarios]]
+name = "left"
+forward_speed = 0.15
+yaw_rate = 0.25
+
+[[scenarios]]
+name = "right"
+forward_speed = 0.15
+yaw_rate = -0.25
