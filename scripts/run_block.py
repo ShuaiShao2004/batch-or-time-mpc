@@ -43,7 +43,8 @@ def main() -> int:
     parser.add_argument("--dtype", choices=("float32", "float64"), required=True)
     parser.add_argument("--batches", required=True, help="comma-separated batch sizes")
     parser.add_argument("--solvers", nargs="+", required=True, help="registry names, optional @nocmdbuf")
-    parser.add_argument("--seed", type=int, default=0, help="tiling and order seed")
+    parser.add_argument("--seed", type=int, default=0, help="order and B-sequence seed")
+    parser.add_argument("--tile-seed", type=int, default=None, help="batch composition seed (default: --seed)")
     parser.add_argument("--warmups", type=int, default=5)
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--repeats", type=int, default=20)
@@ -96,7 +97,8 @@ def main() -> int:
         calibration_start = harness.calibration(device)
         points = []
         for B in rng.permutation(batch_sizes).tolist():
-            indices = workloads.batch_indices(len(cast), B, args.seed)
+            tile_seed = args.seed if args.tile_seed is None else args.tile_seed
+            indices = workloads.batch_indices(len(cast), B, tile_seed)
             log(f"{args.pool.name} {args.dtype} N={horizon} B={B}")
             protocol = harness.Protocol(args.warmups, args.rounds, args.repeats,
                                         args.seed * 100_003 + B)
