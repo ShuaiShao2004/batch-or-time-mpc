@@ -33,7 +33,7 @@ def make_solvers():
 
 
 def measure(problems, reference, solvers, device, dtype, timing: Timing) -> dict:
-    """Measure complete primal solves. Invalid results retain checks without timings."""
+    """Measure complete primal solves. Every solver is timed; its checks are recorded alongside."""
     batch = LQProblem(*(np.stack(items) for items in zip(*problems, strict=True)))
     start = perf_counter_ns()
     device_data = jax.block_until_ready(jax.device_put(batch, device))
@@ -52,10 +52,10 @@ def measure(problems, reference, solvers, device, dtype, timing: Timing) -> dict
             verify(case, x, u, expected, dtype)
             for case, x, u, expected in zip(problems, states, controls, reference, strict=True)
         ]
-        verified = all(check["passed"] for check in checks)
         memory = executable.memory_analysis()
         results[name] = {
-            "verified": verified,
+            "verified": all(check["passed"] for check in checks),
+            "passed": sum(check["passed"] for check in checks),
             "compile_ms": compile_ms,
             "compiler_memory_bytes": {
                 "arguments": memory.argument_size_in_bytes,
@@ -66,8 +66,7 @@ def measure(problems, reference, solvers, device, dtype, timing: Timing) -> dict
             "checks": checks,
             "rounds_ms": [],
         }
-        if verified:
-            executions[name] = executable
+        executions[name] = executable
 
     for executable in executions.values():
         for _ in range(timing.warmups):
@@ -94,10 +93,7 @@ def measure(problems, reference, solvers, device, dtype, timing: Timing) -> dict
         result["median_ms"] = float(np.median(samples)) if samples else None
         result["iqr_ms"] = float(np.percentile(samples, 75) - np.percentile(samples, 25)) if samples else None
         result["p95_ms"] = float(np.percentile(samples, 95)) if samples else None
-        if samples:
-            print(f"{name}: {result['median_ms']:.3f} ms median; {len(samples)} timings", flush=True)
-        else:
-            failed = sorted({key for check in result["checks"] for key in check["failed_checks"]})
-            print(f"{name}: reference checks failed: {', '.join(failed)}", flush=True)
+        status = f"{result['passed']}/{len(result['checks'])} passed checks"
+        print(f"{name}: {result['median_ms']:.3f} ms median; {len(samples)} timings; {status}", flush=True)
 
     return {"input_transfer_ms": input_transfer_ms, "measurement_order": orders, "solvers": results}
