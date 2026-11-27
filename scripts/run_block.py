@@ -51,6 +51,8 @@ def main() -> int:
     parser.add_argument("--data-mode", choices=("pool", "replicate", "nan"), default="pool",
                         help="data-dependence checks: replicate one problem B times, or put NaN into "
                              "the linear cost of half the batch")
+    parser.add_argument("--exclude", nargs="*", default=[],
+                        help="B:solver pairs not run (memory screen); recorded as skipped_by_model")
     parser.add_argument("--max-load", type=float, default=None, help="invalidate if 1-min load exceeds this")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--no-telemetry", action="store_true")
@@ -111,10 +113,14 @@ def main() -> int:
             if args.data_mode == "nan":
                 batch_problems = [p._replace(q=np.full_like(p.q, np.nan)) if j % 2 else p
                                   for j, p in enumerate(batch_problems)]
+            excluded = {spec for item in args.exclude for b, spec in [item.split(":", 1)] if int(b) == B}
             record = harness.measure_batch(
-                batch_problems, [references[i] for i in indices], variants,
+                batch_problems, [references[i] for i in indices],
+                {spec: fn for spec, fn in variants.items() if spec not in excluded},
                 device, dtype, protocol, log,
             )
+            for spec in sorted(excluded & set(variants)):
+                record["variants"][spec] = {"status": "skipped_by_model"}
             record["problem_indices"] = indices.tolist()
             points.append(record)
         calibration_end = harness.calibration(device)
@@ -131,6 +137,12 @@ def main() -> int:
             reasons.append(f"foreign_gpu_process_{when}:{[p['pid'] for p in foreign]}")
         if args.max_load is not None and state["host"]["loadavg"][0] > args.max_load:
             reasons.append(f"host_load_{when}:{state['host']['loadavg'][0]:.1f}")
+    null = np.array(calibration_start["null_ms"])
+    null_mad = float(np.median(np.abs(null - np.median(null))))
+    null_drift = abs(calibration_end["null_median_ms"] - calibration_start["null_median_ms"])
+    # Recorded only: in the scale pilot the start/end null-op floor drifted by a median 50% while
+    # timings stayed stable, so it is not an invalidation signal (see preregistration §4).
+    null_drift_fraction = null_drift / calibration_start["null_median_ms"]
     canary = np.array(calibration_start["canary_ms"])
     mad = float(np.median(np.abs(canary - np.median(canary))))
     drift = abs(calibration_end["canary_median_ms"] - calibration_start["canary_median_ms"])
@@ -153,6 +165,7 @@ def main() -> int:
         "calibration": {"start": calibration_start, "end": calibration_end},
         "telemetry_csv": telemetry_path.name if context else None,
         "gpu_events": gpu_events,
+        "null_floor_drift_fraction": null_drift_fraction,
         "invalid_reasons": reasons,
         "valid": not reasons,
         "points": points,

@@ -26,28 +26,34 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def job_list(grid: dict, skip: set) -> tuple[list[dict], list[dict]]:
+def job_list(grid: dict, skip: dict) -> tuple[list[dict], list[dict]]:
+    """skip: {(pool, dtype, B): set(solvers)} from the memory screen. A solver predicted not to
+    fit is excluded at that B only; a B is dropped from a block when every solver is excluded."""
     jobs, skipped = [], []
     for index, item in enumerate(grid["slices"]):
         pool = item["pool"]
         for dtype in item["dtypes"]:
             for block_index, block in enumerate(item["blocks"]):
-                kept = []
+                kept, exclude = [], []
                 for B in block:
-                    key = (Path(pool).name, dtype, int(B))
-                    if key in skip:
-                        skipped.append({"pool": pool, "dtype": dtype, "B": B, "reason": "skipped_by_model"})
-                    else:
-                        kept.append(int(B))
+                    over = skip.get((Path(pool).name, dtype, int(B)), set()) & set(item["solvers"])
+                    for solver in sorted(over):
+                        skipped.append({"pool": pool, "dtype": dtype, "B": int(B), "solver": solver,
+                                        "reason": "skipped_by_model"})
+                    if len(over) == len(item["solvers"]):
+                        continue
+                    kept.append(int(B))
+                    exclude += [f"{int(B)}:{solver}" for solver in sorted(over)]
                 if not kept:
                     continue
-                for replicate in range(item.get("processes", grid["run"].get("processes", 5))):
+                for replicate in range(item.get("processes", grid["run"].get("processes", 6))):
                     mode = item.get("data_mode", "pool")
                     prefix = item.get("tag", Path(pool).name + ("" if mode == "pool" else f"-{mode}"))
                     name = f"{prefix}.{dtype}.b{block_index}.r{replicate}"
                     seed = int(hashlib.sha256(f"{grid['run']['seed']}:{name}".encode()).hexdigest()[:8], 16)
                     jobs.append({"id": name, "slice": index, "pool": pool, "dtype": dtype,
-                                 "batches": kept, "solvers": item["solvers"], "seed": seed,
+                                 "batches": kept, "exclude": exclude, "solvers": item["solvers"], "seed": seed,
+                                 "replicate": replicate,
                                  "split": item.get("split"), "split_name": item.get("split_name"),
                                  "data_mode": mode,
                                  "tile_seed": item.get("tile_seed", grid["run"]["seed"])})
@@ -75,10 +81,10 @@ def main() -> None:
     run = grid["run"]
     out = ROOT / "runs" / run["name"]
     out.mkdir(parents=True, exist_ok=True)
-    skip = set()
+    skip = {}
     if run.get("skip_file"):
         for row in json.loads((ROOT / run["skip_file"]).read_text()):
-            skip.add((row["pool"], row["dtype"], int(row["B"])))
+            skip.setdefault((row["pool"], row["dtype"], int(row["B"])), set()).update(row["solvers"])
     jobs, skipped = job_list(grid, skip)
     (out / "grid.toml").write_text(args.grid.read_text())
     (out / "skipped.json").write_text(json.dumps(skipped, indent=1) + "\n")
@@ -88,7 +94,9 @@ def main() -> None:
             print(job)
         return
 
-    queue = list(jobs)
+    # Replicate parity fixes the GPU, so every cell is measured on both GPUs in a balanced way.
+    queues = {gpu: [job for job in jobs if job["replicate"] % len(run["gpus"]) == i]
+              for i, gpu in enumerate(run["gpus"])}
     lock = threading.Lock()
     events = (out / "events.jsonl").open("a")
 
@@ -111,9 +119,9 @@ def main() -> None:
     def worker(gpu: str, cores: str):
         while True:
             with lock:
-                if not queue:
+                if not queues[gpu]:
                     return
-                job = queue.pop(0)
+                job = queues[gpu].pop(0)
             while not done(job):
                 waited = 0
                 while True:
@@ -137,24 +145,35 @@ def main() -> None:
                     "--repeats", str(run.get("repeats", 20)), "--out", str(target),
                     "--data-mode", job["data_mode"],
                 ]
+                if job["exclude"]:
+                    command += ["--exclude", *job["exclude"]]
                 if job.get("split"):
                     command += ["--split", job["split"], "--split-name", job["split_name"]]
                 if run.get("max_load"):
                     command += ["--max-load", str(run["max_load"])]
-                env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu, CUDA_DEVICE_ORDER="PCI_BUS_ID",
+                env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu, CUDA_DEVICE_ORDER="PCI_BUS_ID", XLA_FLAGS="",
                            XLA_PYTHON_CLIENT_PREALLOCATE="false", OPENBLAS_NUM_THREADS="1",
                            OMP_NUM_THREADS="1",
                            PYTHONPATH=str(ROOT / "data/upstream/jax_ocp_solvers"))
                 started = time.time()
                 with (out / f"{job['id']}.a{attempt}.log").open("w") as stream:
-                    code = subprocess.call(command, cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT)
+                    # own process group, so a timeout also stops the telemetry sampler it started
+                    child = subprocess.Popen(command, cwd=ROOT, env=env, stdout=stream,
+                                             stderr=subprocess.STDOUT, start_new_session=True)
+                    try:
+                        code = child.wait(timeout=run.get("timeout", 1800))
+                    except subprocess.TimeoutExpired:
+                        os.killpg(child.pid, 9)
+                        child.wait()
+                        code = "timeout"
                 valid = None
                 if target.exists():
                     valid = json.loads(target.read_text()).get("valid")
                 log(kind="job", gpu=gpu, job=job["id"], attempt=attempt, code=code, valid=valid,
                     seconds=round(time.time() - started, 1))
                 if code != 0 and not target.exists():
-                    target.write_text(json.dumps({"valid": False, "crashed": True, "code": code}) + "\n")
+                    target.write_text(json.dumps({"valid": False, "crashed": True, "code": code,
+                                                  "batches": job["batches"]}) + "\n")
 
     threads = [threading.Thread(target=worker, args=(gpu, cores))
                for gpu, cores in zip(run["gpus"], run["cores"], strict=True)]

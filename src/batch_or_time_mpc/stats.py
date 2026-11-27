@@ -93,20 +93,78 @@ def classify(low: float, high: float, sesoi: float = 0.10, tost_low=None, tost_h
     return "inconclusive"
 
 
-def crossover(batches, log_ratios) -> list[float]:
-    """Sign changes of log(t_scan/t_serial) over log2 B, linearly interpolated. Empty if none."""
+def crossover(batches, log_ratios, direction: str = "any") -> list[float]:
+    """Sign changes of log(t_scan/t_serial) over log2 B, linearly interpolated. `direction`
+    "up" keeps only changes from scan-faster (< 0) to serial-faster (> 0) as B grows."""
     x = np.log2(np.asarray(batches, dtype=float))
     y = np.asarray(log_ratios, dtype=float)
     order = np.argsort(x)
     x, y = x[order], y[order]
     points = []
-    for i in range(len(x) - 1):
-        if y[i] == 0:
-            points.append(float(2 ** x[i]))
-        elif y[i] * y[i + 1] < 0:
+    for i in range(len(x)):
+        if y[i] == 0 and (i == 0 or y[i - 1] != 0):
+            if direction == "any" or (i + 1 < len(y) and y[i + 1] > 0) or (i > 0 and y[i - 1] < 0):
+                points.append(float(2 ** x[i]))
+        if i + 1 < len(x) and y[i] * y[i + 1] < 0 and (direction == "any" or y[i] < 0):
             t = y[i] / (y[i] - y[i + 1])
             points.append(float(2 ** (x[i] + t * (x[i + 1] - x[i]))))
     return points
+
+
+def t_interval(values, level: float = 0.95):
+    """Mean with a Student-t interval (df = n - 1)."""
+    from scipy.stats import t as student_t
+    values = np.asarray(values, dtype=float)
+    n = len(values)
+    mean = float(values.mean())
+    if n < 2:
+        return mean, -np.inf, np.inf
+    half = float(student_t.ppf(0.5 + level / 2, n - 1) * values.std(ddof=1) / np.sqrt(n))
+    return mean, mean - half, mean + half
+
+
+def t_pvalue(values) -> float:
+    from scipy.stats import ttest_1samp
+    values = np.asarray(values, dtype=float)
+    if len(values) < 2 or np.allclose(values, values[0]):
+        return 0.0 if len(values) and values[0] != 0 else 1.0
+    return float(ttest_1samp(values, 0.0).pvalue)
+
+
+def benjamini_hochberg(pvalues, q: float = 0.05) -> np.ndarray:
+    p = np.asarray(pvalues, dtype=float)
+    order = np.argsort(p)
+    ranked = p[order] * len(p) / (np.arange(len(p)) + 1)
+    adjusted = np.minimum.accumulate(ranked[::-1])[::-1]
+    out = np.empty_like(adjusted)
+    out[order] = np.minimum(adjusted, 1.0)
+    return out
+
+
+def holm(pvalues) -> np.ndarray:
+    p = np.asarray(pvalues, dtype=float)
+    order = np.argsort(p)
+    k = len(p)
+    adjusted = np.maximum.accumulate([min(1.0, (k - i) * p[j]) for i, j in enumerate(order)])
+    out = np.empty(k)
+    out[order] = adjusted
+    return out
+
+
+def classify_cell(per_process_log_ratios, sesoi: float = 0.10) -> str:
+    """Registered four-way call on a scan/serial cell from per-process mean log-ratios:
+    'equivalent' if the 90% t-interval lies inside +-log(1+SESOI) (takes precedence),
+    'scan_faster' / 'serial_faster' if the 95% t-interval excludes 0, else 'inconclusive'."""
+    _, l90, h90 = t_interval(per_process_log_ratios, 0.90)
+    _, l95, h95 = t_interval(per_process_log_ratios, 0.95)
+    bound = np.log1p(sesoi)
+    if -bound < l90 and h90 < bound:
+        return "equivalent"
+    if h95 < 0:
+        return "scan_faster"
+    if l95 > 0:
+        return "serial_faster"
+    return "inconclusive"
 
 
 def crossover_bootstrap(paired_by_B: dict, scan: str, serial: str, draws=2000, seed=0, level=0.95):

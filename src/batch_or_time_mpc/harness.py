@@ -9,6 +9,7 @@ process so drift and interference can be detected.
 """
 
 import gc
+import os
 from time import perf_counter_ns, time
 from typing import NamedTuple
 
@@ -180,13 +181,17 @@ def measure_batch(problems, references, solvers: dict, device, dtype, protocol: 
         for _ in range(protocol.warmups):
             jax.block_until_ready(executable(device_data))
 
-    orders, round_times = [], []
+    orders, round_times, round_loads, null_ms = [], [], [], []
+    scalar = jax.device_put(jnp.zeros((), jnp.float32), device)
+    null = jax.jit(lambda x: x + 1).lower(scalar).compile()
+    jax.block_until_ready(null(scalar))
     gc.collect()
     gc.disable()
     try:
         for _ in range(protocol.rounds):
             samples = {spec: [] for spec in executables}
             round_times.append(time())
+            round_loads.append(os.getloadavg()[0])
             for _ in range(protocol.repeats):
                 order = rng.permutation(list(executables)).tolist()
                 orders.append(order)
@@ -194,11 +199,16 @@ def measure_batch(problems, references, solvers: dict, device, dtype, protocol: 
                     start = perf_counter_ns()
                     jax.block_until_ready(executables[spec](device_data))
                     samples[spec].append((perf_counter_ns() - start) / 1e6)
+                start = perf_counter_ns()  # host dispatch floor, once per repeat
+                jax.block_until_ready(null(scalar))
+                null_ms.append((perf_counter_ns() - start) / 1e6)
             for spec, values in samples.items():
                 record["variants"][spec]["rounds_ms"].append(values)
     finally:
         gc.enable()
     record["round_start_times"] = round_times
+    record["round_loadavg_1min"] = round_loads
+    record["null_ms"] = null_ms
     record["orders"] = orders
     for spec in executables:
         entry = record["variants"][spec]

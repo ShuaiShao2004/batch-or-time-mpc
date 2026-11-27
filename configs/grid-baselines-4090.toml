@@ -1,0 +1,58 @@
+# External baselines (plan P5) on the RTX 4090, anchored by the mpx pair in the same processes.
+# socu_dual only on workloads with definite stage Hessians (SRBD, synthetic).
+
+[run]
+name = "baselines-4090"
+seed = 20261129
+gpus = ["0", "1"]
+cores = ["2-5", "6-9"]
+max_load = 150
+warmups = 5
+rounds = 3
+repeats = 20
+processes = 6
+max_attempts = 3
+timeout = 1800
+skip_file = "configs/skip-4090.json"
+
+[[slices]]
+pool = "data/go2-n25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 16], [256], [4096]]
+solvers = ["mpx_serial", "mpx_scan", "rlqr_serial", "rlqr_scan", "scan_solve"]
+
+[[slices]]
+pool = "data/go2-n128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 16], [256], [4096]]
+solvers = ["mpx_serial", "mpx_scan", "rlqr_serial", "rlqr_scan", "scan_solve"]
+
+[[slices]]
+pool = "data/srbd-n25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 16], [256], [4096]]
+solvers = ["mpx_serial", "mpx_scan", "rlqr_serial", "rlqr_scan", "scan_solve", "socu_dual"]
+
+[[slices]]
+pool = "data/srbd-n128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 16], [256], [4096]]
+solvers = ["mpx_serial", "mpx_scan", "rlqr_serial", "rlqr_scan", "scan_solve", "socu_dual"]
+
+[[slices]]
+pool = "data/syn-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 16], [256], [4096]]
+solvers = ["mpx_serial", "mpx_scan", "rlqr_serial", "rlqr_scan", "scan_solve", "socu_dual"]
+
+[[slices]]
+pool = "data/syn-n16-N512"
+dtypes = ["float32", "float64"]
+blocks = [[1, 16], [256]]
+solvers = ["mpx_serial", "mpx_scan", "rlqr_serial", "rlqr_scan", "scan_solve", "socu_dual"]
+
+[[slices]]
+pool = "data/syn-n64-N128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 16], [256], [4096]]
+solvers = ["mpx_serial", "mpx_scan", "rlqr_serial", "rlqr_scan", "scan_solve", "socu_dual"]

@@ -1,0 +1,61 @@
+# FP32 accuracy sweep over synthetic conditioning (plan P4). Accuracy only: one process,
+# minimal timing. Not part of the pre-registered timing analysis.
+[run]
+name = "accuracy-sweep"
+seed = 20261130
+gpus = ["0", "1"]
+cores = ["2-5", "6-9"]
+max_load = 150
+warmups = 1
+rounds = 1
+repeats = 2
+processes = 1
+max_attempts = 2
+
+[[slices]]
+pool = "data/cond-q1e2-rho0.98-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan", "scan_solve", "rlqr_serial", "rlqr_scan", "socu_dual"]
+
+[[slices]]
+pool = "data/cond-q1e2-rho1.02-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan", "scan_solve", "rlqr_serial", "rlqr_scan", "socu_dual"]
+
+[[slices]]
+pool = "data/cond-q1e4-rho0.98-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan", "scan_solve", "rlqr_serial", "rlqr_scan", "socu_dual"]
+
+[[slices]]
+pool = "data/cond-q1e4-rho1.02-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan", "scan_solve", "rlqr_serial", "rlqr_scan", "socu_dual"]
+
+[[slices]]
+pool = "data/cond-q1e6-rho0.98-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan", "scan_solve", "rlqr_serial", "rlqr_scan", "socu_dual"]
+
+[[slices]]
+pool = "data/cond-q1e6-rho1.02-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan", "scan_solve", "rlqr_serial", "rlqr_scan", "socu_dual"]
+
+[[slices]]
+pool = "data/cond-q1e8-rho0.98-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan", "scan_solve", "rlqr_serial", "rlqr_scan", "socu_dual"]
+
+[[slices]]
+pool = "data/cond-q1e8-rho1.02-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan", "scan_solve", "rlqr_serial", "rlqr_scan", "socu_dual"]
