@@ -1,4 +1,4 @@
-"""Download the versioned OSQP fixture and the Go2 subset of mpx."""
+"""Download the versioned OSQP fixture, the Go2 subset of mpx, and other pinned mpx robots."""
 
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -111,13 +111,59 @@ def fetch_go2(source_dir: Path, solver: Path) -> None:
         stage.rename(target)
 
 
+def fetch_robots(source_dir: Path, solver: Path) -> None:
+    """mpx configs, examples and utilities plus the Go2, Aliengo (SRBD) and H1 model folders."""
+    target = source_dir / "mpx-full"
+    if target.is_dir():
+        return
+    source = f"https://raw.githubusercontent.com/iit-DLSLab/mpx/{MPX_REVISION}"
+    tree_url = f"https://api.github.com/repos/iit-DLSLab/mpx/git/trees/{MPX_REVISION}?recursive=1"
+    tree = json.loads(download(tree_url))
+    if tree["truncated"]:
+        raise RuntimeError("Incomplete mpx tree")
+    prefixes = ("mpx/config/", "mpx/examples/", "mpx/utils/", "mpx/data/go2/",
+                "mpx/data/aliengo/", "mpx/data/unitree_h1/")
+    files = [
+        node for node in tree["tree"]
+        if node["type"] == "blob" and (
+            node["path"] in {"LICENSE", "mpx/__init__.py", "mpx/data/__init__.py"}
+            or node["path"].startswith(prefixes)
+        )
+    ]
+    with TemporaryDirectory(dir=source_dir) as temp:
+        stage = Path(temp) / "source"
+        stage.mkdir()
+
+        def get_file(node):
+            payload = download(f"{source}/{node['path']}")
+            blob = f"blob {len(payload)}\0".encode() + payload
+            if hashlib.sha1(blob).hexdigest() != node["sha"]:
+                raise RuntimeError(f"Downloaded bytes do not match upstream: {node['path']}")
+            output = stage / node["path"]
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(payload)
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(get_file, files))
+        shutil.copytree(solver, stage / "mpx/jax_ocp_solvers")
+        (stage / "source-revisions.json").write_text(json.dumps({
+            "mpx_commit": MPX_REVISION,
+            "solver_commit": SOLVER_REVISION,
+            "model_variant": "configs-examples-go2-aliengo-h1",
+        }) + "\n")
+        print(f"Downloaded {len(files)} mpx files for other robots", flush=True)
+        stage.rename(target)
+
+
 def main() -> None:
     source_dir = Path(__file__).resolve().parents[1] / "data/upstream"
     source_dir.mkdir(parents=True, exist_ok=True)
     osqp = source_dir / "osqp-mpc-v1.0.0.rst"
     if not osqp.is_file():
         osqp.write_bytes(download(OSQP_URL))
-    fetch_go2(source_dir, fetch_solver(source_dir))
+    solver = fetch_solver(source_dir)
+    fetch_go2(source_dir, solver)
+    fetch_robots(source_dir, solver)
     print(f"Sources ready in {source_dir}")
 
 
