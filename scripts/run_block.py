@@ -48,6 +48,9 @@ def main() -> int:
     parser.add_argument("--warmups", type=int, default=5)
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--repeats", type=int, default=20)
+    parser.add_argument("--data-mode", choices=("pool", "replicate", "nan"), default="pool",
+                        help="data-dependence checks: replicate one problem B times, or put NaN into "
+                             "the linear cost of half the batch")
     parser.add_argument("--max-load", type=float, default=None, help="invalidate if 1-min load exceeds this")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--no-telemetry", action="store_true")
@@ -99,11 +102,17 @@ def main() -> int:
         for B in rng.permutation(batch_sizes).tolist():
             tile_seed = args.seed if args.tile_seed is None else args.tile_seed
             indices = workloads.batch_indices(len(cast), B, tile_seed)
+            if args.data_mode == "replicate":
+                indices = np.full_like(indices, indices[0])
             log(f"{args.pool.name} {args.dtype} N={horizon} B={B}")
             protocol = harness.Protocol(args.warmups, args.rounds, args.repeats,
                                         args.seed * 100_003 + B)
+            batch_problems = [cast[i] for i in indices]
+            if args.data_mode == "nan":
+                batch_problems = [p._replace(q=np.full_like(p.q, np.nan)) if j % 2 else p
+                                  for j, p in enumerate(batch_problems)]
             record = harness.measure_batch(
-                [cast[i] for i in indices], [references[i] for i in indices], variants,
+                batch_problems, [references[i] for i in indices], variants,
                 device, dtype, protocol, log,
             )
             record["problem_indices"] = indices.tolist()
@@ -134,6 +143,7 @@ def main() -> int:
     report = {
         "kind": "block",
         "manifest": manifest,
+        "data_mode": args.data_mode,
         "workload": {"pool": str(args.pool), "N": horizon, "n": n, "m": m, "pool_size": len(cast),
                      "scenarios": sorted({str(meta.get("scenario")) for meta in metas}),
                      "input_hashes": hashes, "input_transform": "symmetrized Q and R"},

@@ -1,0 +1,65 @@
+# P2.2 scale pilot and P0.5/P0.9 acceptance on the RTX 4090 (server010 GPUs 0-1).
+# Development pools only; not part of the pre-registered grid.
+[run]
+name = "scale-pilot"
+seed = 20261127
+gpus = ["0", "1"]
+cores = ["2-5", "6-9"]
+max_load = 150
+warmups = 5
+rounds = 3
+repeats = 20
+max_attempts = 3
+
+[[slices]]
+pool = "data/go2-n25"
+dtypes = ["float64"]
+blocks = [[1, 64, 1024]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "mpx_serial@nocmdbuf", "mpx_scan@nocmdbuf"]
+processes = 10
+
+[[slices]]
+pool = "data/go2-n128"
+dtypes = ["float32"]
+blocks = [[16, 256]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "mpx_serial@nocmdbuf", "mpx_scan@nocmdbuf"]
+processes = 10
+
+[[slices]]
+pool = "data/syn-n16-N512"
+dtypes = ["float64"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "mpx_serial@nocmdbuf", "mpx_scan@nocmdbuf"]
+processes = 10
+
+# P0.9 data dependence: same cell, different data
+[[slices]]
+pool = "data/go2-n25"
+data_mode = "replicate"
+dtypes = ["float32"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan"]
+processes = 5
+
+[[slices]]
+pool = "data/go2-n25"
+data_mode = "nan"
+dtypes = ["float32"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan"]
+processes = 5
+
+[[slices]]
+pool = "data/go2-n25"
+tag = "go2-n25-pool"
+dtypes = ["float32"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan"]
+processes = 5
+
+[[slices]]
+pool = "data/syn-n61-N25"
+dtypes = ["float32"]
+blocks = [[64]]
+solvers = ["mpx_serial", "mpx_scan"]
+processes = 5

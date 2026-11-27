@@ -42,11 +42,14 @@ def job_list(grid: dict, skip: set) -> tuple[list[dict], list[dict]]:
                 if not kept:
                     continue
                 for replicate in range(item.get("processes", grid["run"].get("processes", 5))):
-                    name = f"{Path(pool).name}.{dtype}.b{block_index}.r{replicate}"
+                    mode = item.get("data_mode", "pool")
+                    prefix = item.get("tag", Path(pool).name + ("" if mode == "pool" else f"-{mode}"))
+                    name = f"{prefix}.{dtype}.b{block_index}.r{replicate}"
                     seed = int(hashlib.sha256(f"{grid['run']['seed']}:{name}".encode()).hexdigest()[:8], 16)
                     jobs.append({"id": name, "slice": index, "pool": pool, "dtype": dtype,
                                  "batches": kept, "solvers": item["solvers"], "seed": seed,
                                  "split": item.get("split"), "split_name": item.get("split_name"),
+                                 "data_mode": mode,
                                  "tile_seed": item.get("tile_seed", grid["run"]["seed"])})
     random.Random(grid["run"]["seed"]).shuffle(jobs)
     return jobs, skipped
@@ -132,6 +135,7 @@ def main() -> None:
                     "--tile-seed", str(job["tile_seed"]),
                     "--warmups", str(run.get("warmups", 5)), "--rounds", str(run.get("rounds", 3)),
                     "--repeats", str(run.get("repeats", 20)), "--out", str(target),
+                    "--data-mode", job["data_mode"],
                 ]
                 if job.get("split"):
                     command += ["--split", job["split"], "--split-name", job["split_name"]]
