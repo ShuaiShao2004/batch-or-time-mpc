@@ -24,7 +24,7 @@
 mkdir -p data runs
 out=$(mktemp -d "$PWD/runs/go2-pilot.XXXXXX")
 input=$(mktemp -d "$PWD/data/go2-pilot.XXXXXX")/samples
-export CUDA_VISIBLE_DEVICES=2
+export CUDA_VISIBLE_DEVICES=0
 export XLA_PYTHON_CLIENT_PREALLOCATE=false
 export OPENBLAS_NUM_THREADS=1
 PYTHONPATH="$PWD/data/upstream/mpx-source" .venv/bin/python \
@@ -41,7 +41,16 @@ export PYTHONPATH="$PWD/data/upstream/jax_ocp_solvers"
 
 ## 精度
 
-所有配置的解都在 1% 门槛以内。FP64 下两条路径的状态与控制相对误差都不超过 1e-7。FP32 下串行的相对误差不超过 1.2e-5，scan 为 1e-4 到 5.4e-4，比串行高一到两个数量级，最大值随批量增大而略有上升，因为较大的批量包含更多题目；同一道题的误差与批量无关。
+按对称化输入、结构化参考解和逐维缩放判据重跑（`runs/go2-pilot-v2.*`，GPU 0），所有配置都通过。各配置中逐维缩放误差的最大值：
+
+| 精度 | 方法 | 状态 | 控制 | u₀ |
+|---|---|---|---|---|
+| FP64 | mpx 串行 | 1.1e-13 | 6.7e-14 | 1.6e-14 |
+| FP64 | mpx scan | 2.0e-11 | 2.2e-12 | 2.2e-12 |
+| FP32 | mpx 串行 | 6.9e-5 | 4.0e-5 | 9.9e-6 |
+| FP32 | mpx scan | 5.5e-3 | 1.3e-3 | 6.8e-4 |
+
+FP32 scan 的状态误差已接近 1% 门槛，门槛取 0.1% 时会被判错；更长时域下的情况由正式实验测量。中位耗时与上一轮一致：FP64 下 B=1 时串行 4.5 ms、scan 6.5 ms，B=64 时 5.9 ms 和 36.6 ms。
 
 ## mpx scan 的耗时构成
 
@@ -54,4 +63,6 @@ mpx 的 scan（`tvlqr_gpu`）在合并步骤中对 61×61 矩阵做两次显式�
 | 16 | 12.95 | 4.84 | 63% | 3.88 |
 | 64 | 35.31 | 16.15 | 54% | 5.89 |
 
-求逆占 scan 反向耗时的 54%–77%。去掉求逆后 B=1 只需 1.6 ms，低于串行的 4.8 ms，因此小批量时 scan 慢于串行主要来自合并步骤的实现方式，而不是 25 步时域下时间并行本身。去掉求逆的耗时只是下限，正确的实现仍需要线性求解。即使去掉求逆，scan 在 B=64 时仍需 16 ms，而串行基本不随批量变化。本项目实现 scan 时，合并步骤不做显式求逆，改为分解后直接求解。mpx 的两条路径作为外部对照保持原样。
+求逆占 scan 反向耗时的 54%–77%。去掉求逆后 B=1 只需 1.6 ms，低于串行的 4.8 ms，因此小批量时 scan 慢于串行主要来自合并步骤的实现方式，而不是 25 步时域下时间并行本身。去掉求逆的耗时只是下限，正确的实现仍需要线性求解。即使去掉求逆，scan 在 B=64 时仍需 16 ms，而串行基本不随批量变化。mpx 的两条路径作为外部对照保持原样。
+
+把两次求逆换成 LU 分解加三角求解（注册表里的 `scan_solve`，其余与 mpx 相同）只快约 5%：B=16 时 FP64 为 12.7 ms 对 13.4 ms，FP32 为 4.2 ms 对 4.1 ms。所以主要开销是 61×61 小矩阵的批量分解本身，而不是"先求逆再相乘"的写法。

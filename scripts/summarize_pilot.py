@@ -31,6 +31,7 @@ def main() -> None:
 
     columns = (
         "dtype", "panel", "batch", "solver", "verified", "passed", "total",
+        "max_scaled_state_error", "max_scaled_control_error", "max_first_control_error",
         "max_relative_state_error", "max_relative_control_error", "timings",
         "median_ms", "iqr_ms", "p95_ms",
     )
@@ -41,11 +42,13 @@ def main() -> None:
             for point in report["points"]:
                 for name, result in sorted(point["solvers"].items()):
                     checks = result["checks"]
-                    finite = [check for check in checks if "relative_state_error" in check]
+                    finite = [check for check in checks if "scaled_state_error" in check]
                     worst = lambda key: max(check[key] for check in finite) if finite else None
                     writer.writerow((
                         report["dtype"], point["panel"], point["B"], name, result["verified"],
                         sum(check["passed"] for check in checks), len(checks),
+                        worst("scaled_state_error"), worst("scaled_control_error"),
+                        worst("first_control_error"),
                         worst("relative_state_error"), worst("relative_control_error"),
                         len(result["solve_ms"]), result["median_ms"],
                         result["iqr_ms"], result["p95_ms"],

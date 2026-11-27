@@ -94,20 +94,46 @@ def objective(problem, states, controls) -> float:
     )
 
 
+def canonicalize(problem: LQProblem) -> LQProblem:
+    """Replace Q and R by their symmetric parts.
+
+    The objective depends only on the symmetric parts, so the optimum is unchanged. The exported
+    Go2 matrices carry asymmetry near 1e-6 relative to their entries; Riccati solvers that assume
+    symmetry lose about three digits in FP64 on the raw arrays.
+    """
+    return problem._replace(
+        Q=0.5 * (problem.Q + np.swapaxes(problem.Q, -1, -2)),
+        R=0.5 * (problem.R + np.swapaxes(problem.R, -1, -2)),
+    )
+
+
 # A solution passes when it is finite and its state and control trajectories are each within
-# RELATIVE_ERROR_LIMIT of the CPU FP64 dense KKT reference, measured as |x - x*|_inf / |x*|_inf.
-# The limit is the same for every precision: it separates solutions that are wrong from usable
-# ones, while the accuracy of usable solutions is reported through the recorded errors. Limits
-# derived from machine epsilon do not work here: the Go2 KKT systems have condition numbers
-# near 1e12, so the forward-error bound is above one in FP32, and the standard Riccati recursion
-# in FP64 already exceeds a backward-error test at LAPACK's tolerance on these inputs.
-RELATIVE_ERROR_LIMIT = 1e-2
+# ERROR_LIMIT of the reference after scaling every component by its own magnitude:
+#     max_{t,i} |x_ti - x*_ti| / max(max_t |x*_ti|, SCALE_FLOOR * max_{t,i} |x*_ti|).
+# Per-component scaling matters because Go2 states mix contact forces near 100 with angles and
+# velocities below 1e-3; scaling by the largest entry would let small components be wrong.
+# The limit is the same for every precision and only separates wrong solutions from usable
+# ones; the recorded errors report accuracy. Limits derived from machine epsilon are not used:
+# the Go2 KKT systems have condition numbers near 1e12, so the FP32 forward-error bound exceeds
+# one, and a KKT backward error needs multipliers that primal-only solvers do not return.
+ERROR_LIMIT = 1e-2
+SCALE_FLOOR = 1e-3
 
 
-def verify(problem, states, controls, reference, dtype) -> dict:
+def scaled_error(actual, desired) -> float:
+    """Largest componentwise error, each component scaled by its own magnitude over time."""
+    actual = np.asarray(actual, dtype=np.float64)
+    desired = np.asarray(desired, dtype=np.float64)
+    magnitude = np.abs(desired).max(axis=0)
+    scale = np.maximum(magnitude, SCALE_FLOOR * magnitude.max(initial=0.0))
+    scale = np.maximum(scale, np.finfo(np.float64).tiny)
+    return float((np.abs(actual - desired) / scale).max())
+
+
+def verify(problem, states, controls, reference, dtype=None) -> dict:
     if not np.isfinite(states).all() or not np.isfinite(controls).all():
         return {"passed": False, "failed_checks": ["non_finite_solution"]}
-    ref_states, ref_controls = reference
+    ref_states, ref_controls = reference[0], reference[1]
     states = np.asarray(states, dtype=np.float64)
     controls = np.asarray(controls, dtype=np.float64)
     predicted = (
@@ -118,17 +144,22 @@ def verify(problem, states, controls, reference, dtype) -> dict:
     cost = objective(problem, states, controls)
     reference_cost = objective(problem, ref_states, ref_controls)
     relative = lambda error, scale: float(error / max(scale, np.finfo(np.float64).tiny))
-    errors = {
+    gates = {
+        "scaled_state_error": scaled_error(states, ref_states),
+        "scaled_control_error": scaled_error(controls, ref_controls),
+    }
+    failed_checks = [key for key, value in gates.items() if value > ERROR_LIMIT]
+    return {
+        "passed": not failed_checks,
+        "failed_checks": failed_checks,
+        **gates,
+        "first_control_error": relative(
+            np.abs(controls[0] - ref_controls[0]).max(), np.abs(ref_controls[0]).max()
+        ),
         "relative_state_error": relative(np.abs(states - ref_states).max(), np.abs(ref_states).max()),
         "relative_control_error": relative(
             np.abs(controls - ref_controls).max(), np.abs(ref_controls).max()
         ),
-    }
-    failed_checks = [key for key, value in errors.items() if value > RELATIVE_ERROR_LIMIT]
-    return {
-        "passed": not failed_checks,
-        "failed_checks": failed_checks,
-        **errors,
         "relative_objective_error": relative(abs(cost - reference_cost), abs(reference_cost)),
         "objective_error": abs(cost - reference_cost),
         "max_state_error": float(np.max(np.abs(states - ref_states))),

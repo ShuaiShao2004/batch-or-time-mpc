@@ -12,7 +12,8 @@ import jax
 import jaxlib
 import numpy as np
 
-from batch_or_time_mpc.lq import LQProblem, dense_reference, load
+from batch_or_time_mpc.lq import LQProblem, canonicalize, load
+from batch_or_time_mpc.reference import structured_reference
 from batch_or_time_mpc.measurement import Timing, make_solvers, measure
 
 
@@ -105,16 +106,20 @@ def main() -> int:
     inputs = [{"path": str(path), **meta} for path, meta in zip(paths, metadata, strict=True)]
     jobs = list(pilot_batches(inputs, plan)) if plan else [(None, list(range(len(cases))))]
     dtype = np.dtype(args.dtype)
-    problems = [LQProblem(*(array.astype(dtype) for array in case)) for case in cases]
+    # Q and R are symmetrized before casting: the optimum is unchanged and every solver sees the
+    # same canonical input.
+    problems = [LQProblem(*(array.astype(dtype) for array in canonicalize(case))) for case in cases]
     solvers = make_solvers()
     used = sorted({index for _, batch in jobs for index in batch})
-    print(f"Computing CPU FP64 reference for {len(used)} inputs", flush=True)
-    reference = {index: dense_reference(problems[index]) for index in used}
+    print(f"Computing CPU reference for {len(used)} inputs", flush=True)
+    reference = {index: structured_reference(problems[index])[:2] for index in used}
 
     horizon, n, m = cases[0].B.shape
     report = {
         **environment(device, args.platform, args.dtype),
         "kind": "pilot" if plan else "smoke",
+        "input_transform": "symmetrized Q and R",
+        "reference": "sparse LU with extended-precision refinement",
         "N": horizon,
         "n": n,
         "m": m,
