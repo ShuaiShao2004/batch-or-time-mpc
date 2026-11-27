@@ -42,6 +42,9 @@ def main() -> int:
     parser.add_argument("--min-repeats", type=int, default=5)
     parser.add_argument("--budget-s", type=float, default=20.0, help="timing budget per batch size")
     parser.add_argument("--memory-fraction", type=float, default=0.8)
+    parser.add_argument("--segment-lengths", type=int, nargs="*", default=[],
+                        help="also time the segmented solver with these segment lengths (capped at N)")
+    parser.add_argument("--no-mpx", action="store_true", help="time only the segmented solvers")
     args = parser.parse_args()
     jax.config.update("jax_enable_x64", args.dtype == "float64")
     jax.config.update("jax_default_matmul_precision", "highest")
@@ -52,7 +55,13 @@ def main() -> int:
     paths = sorted(args.workload.glob("*-N*-[0-9][0-9][0-9][0-9].npz"))
     problems = [LQProblem(*(a.astype(args.dtype) for a in load(path)[0])) for path in paths]
     references = np.load(args.workload / "reference.npz")
-    solvers = make_solvers()
+    solvers = {} if args.no_mpx else make_solvers()
+    if args.segment_lengths:
+        from batch_or_time_mpc.segmented import MODES, make_segmented
+        horizon = problems[0].B.shape[0]
+        for L in sorted({min(L, horizon) for L in args.segment_lengths}):
+            for mode in MODES if L < horizon else MODES[:1]:
+                solvers[f"seg_{mode}_L{L}"] = make_segmented(L, mode)
     gpu_memory = device.memory_stats().get("bytes_limit") if hasattr(device, "memory_stats") else None
     per_input = sum(a.nbytes for a in problems[0])
 
@@ -64,7 +73,8 @@ def main() -> int:
         "git_revision": subprocess.check_output(
             ["git", "-C", Path(__file__).resolve().parents[1], "rev-parse", "HEAD"], text=True).strip(),
         "visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
-        "settings": {k: getattr(args, k) for k in ("warmups", "max_repeats", "min_repeats", "budget_s")},
+        "settings": {k: getattr(args, k) for k in ("warmups", "max_repeats", "min_repeats", "budget_s",
+                                                   "segment_lengths")},
         "checks": {}, "points": [],
     }
 
