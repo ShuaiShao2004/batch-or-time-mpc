@@ -1,0 +1,199 @@
+# Pre-registered RTX 4090 grid (plan §4.1). server010, GPUs 0-1 only.
+# Every process times all listed solvers interleaved on one (pool, precision, B block).
+# Cells predicted not to fit in memory are dropped by configs/skip-4090.json.
+
+[run]
+name = "grid-4090"
+seed = 20261128
+gpus = ["0", "1"]
+cores = ["2-5", "6-9"]
+max_load = 150
+warmups = 5
+rounds = 3
+repeats = 20
+processes = 5
+max_attempts = 3
+skip_file = "configs/skip-4090.json"
+
+# Main slice: Go2, B = 1..4096, N in {16, 25, 32, 64, 128}, FP32 and FP64, serial tuning variants.
+[[slices]]
+pool = "data/go2-n16"
+dtypes = ["float32", "float64"]
+blocks = [[1, 2, 4, 8, 16, 32, 64], [128, 256, 512], [1024, 2048, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "mpx_serial@nocmdbuf", "mpx_scan@nocmdbuf"]
+
+[[slices]]
+pool = "data/go2-n25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 2, 4, 8, 16, 32, 64], [128, 256, 512], [1024, 2048, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "mpx_serial@nocmdbuf", "mpx_scan@nocmdbuf"]
+
+[[slices]]
+pool = "data/go2-n32"
+dtypes = ["float32", "float64"]
+blocks = [[1, 2, 4, 8, 16, 32, 64], [128, 256, 512], [1024, 2048, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "mpx_serial@nocmdbuf", "mpx_scan@nocmdbuf"]
+
+[[slices]]
+pool = "data/go2-n64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 2, 4, 8, 16, 32, 64], [128, 256, 512], [1024, 2048, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "mpx_serial@nocmdbuf", "mpx_scan@nocmdbuf"]
+
+[[slices]]
+pool = "data/go2-n128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 2, 4, 8, 16, 32, 64], [128, 256, 512], [1024, 2048, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "mpx_serial@nocmdbuf", "mpx_scan@nocmdbuf"]
+
+# n axis: B in {1, 4, 16, 64, 256, 1024, 4096}, N in {25, 64, 128}.
+[[slices]]
+pool = "data/quad-N25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/quad-N64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/quad-N128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/srbd-n25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/srbd-n64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/srbd-n128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/h1-n25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/h1-n64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/h1-n128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n8-N25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n8-N64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n8-N128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n16-N25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n16-N128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n32-N25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n32-N64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n32-N128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n64-N25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n64-N64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n64-N128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64], [256, 1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+# Long horizons on synthetic data (Go2 falls too often beyond N=128 to export).
+[[slices]]
+pool = "data/syn-n16-N256"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64, 256]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n16-N512"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64, 256]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n64-N256"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64, 256]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]
+
+[[slices]]
+pool = "data/syn-n64-N512"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64, 256]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4"]

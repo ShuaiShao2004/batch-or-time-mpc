@@ -38,9 +38,13 @@ def _mpx():
 
 
 def _compose(backward, forward):
+    """Single-problem solve from an mpx-style pair. `backward(Q, q, R, r, M, A, B, offsets)`
+    returns (K, k, P, p); `forward(K, k, x0, A, B, offsets)` returns (X, U). The pair is kept on
+    the function as `solve.pair`, so the closed loop can swap it into mpx's optimizer."""
     def solve(case):
         K, k, _, _ = backward(*case[:-1], case.c[1:])
         return forward(K, k, case.c[0], case.A, case.B, case.c[1:])
+    solve.pair = (backward, forward)
     return solve
 
 
