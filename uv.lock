@@ -31,6 +31,7 @@ dependencies = [
 baselines = [
     { name = "absl-py", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
     { name = "jax-bidirectional-tree-rake-compress", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "socu", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
 ]
 cuda = [
     { name = "jax", extra = ["cuda12"], marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
@@ -60,6 +61,7 @@ requires-dist = [
     { name = "mujoco-mjx", marker = "extra == 'sim'", specifier = "==3.3.7" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "scipy", specifier = ">=1.13" },
+    { name = "socu", marker = "extra == 'baselines'", specifier = "==0.1.0" },
     { name = "trajax", marker = "extra == 'sim'", git = "https://github.com/google/trajax.git?rev=c94a637c5a397b3d4100153f25b4b165507b5b20" },
 ]
 provides-extras = ["plots", "cuda", "baselines", "sim"]
@@ -571,6 +573,20 @@ wheels = [
 ]
 
 [[package]]
+name = "socu"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "scipy", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "warp-lang", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e5/0e/4f1ed3c887a0d133c4e78570cbf420a174395d97b7188dcd1bf5b63a7038/socu-0.1.0.tar.gz", hash = "sha256:759054411c5086f234fc94846e225ed7e5847d7bf923af3f50cc01956487bad9", size = 22137, upload-time = "2026-09-25T18:36:30.91Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9b/3c/83939fdb2a99460635a3eef380d1b218d7936d3837db33b74ade75073950/socu-0.1.0-py3-none-any.whl", hash = "sha256:58341c2fdd607e7e0374939cff02963d80f40104fbd6ad8f7168ee71bd21b223", size = 19456, upload-time = "2026-09-25T18:36:29.709Z" },
+]
+
+[[package]]
 name = "trajax"
 version = "0.0.1"
 source = { git = "https://github.com/google/trajax.git?rev=c94a637c5a397b3d4100153f25b4b165507b5b20#c94a637c5a397b3d4100153f25b4b165507b5b20" }
@@ -610,6 +626,17 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/7a/29/6a1391d31cd00ff9e927215a224a880e1e84e826b64ba80a499e51c074d8/tzdata-2026.6.tar.gz", hash = "sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d", size = 201017, upload-time = "2026-10-28T09:57:09.137Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec", size = 348210, upload-time = "2026-10-28T09:57:07.276Z" },
+]
+
+[[package]]
+name = "warp-lang"
+version = "1.19.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/17/e9/7da1fc1cd4b677477cc0d232351a9567dd69f45709da5600a91961e36eeb/warp_lang-1.19.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:c797f5f4aa9925f676e20dd28e5416fee794499f3f3c0a5b66f2d4dfc2de9e32", size = 149277474, upload-time = "2026-11-02T04:44:08.599Z" },
 ]
 
 [[package]]

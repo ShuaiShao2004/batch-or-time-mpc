@@ -175,3 +175,42 @@ def _rlqr_serial():
 @register("rlqr_scan")
 def _rlqr_scan():
     return _regularized_lqr(parallel=True)
+
+
+@register("socu_dual")
+def _socu_dual():
+    """socu (PREDICT-EPFL, arXiv:2601.03754): GPU nested-dissection Cholesky of an SPD
+    block-tridiagonal matrix, written in Warp. The LQ is converted to its dual Schur complement
+        Psi = C H^{-1} C^T,  Psi lambda = -c - C H^{-1} g,  z = -H^{-1} (g + C^T lambda),
+    which is SPD block-tridiagonal in the multipliers (n x n blocks) when every stage Hessian
+    H_k = [[Q_k, M_k], [M_k^T, R_k]] and Q_N are positive definite. Conversion and recovery are
+    inside the timed function. Only valid for workloads with definite stage Hessians."""
+    from socu.jax import cholesky_factor_and_solve
+
+    def solve(case):
+        Q, q, R, r, M, A, B, c = case
+        N, n, m = B.shape
+        H = jnp.concatenate([jnp.concatenate([Q[:-1], M], axis=2),
+                             jnp.concatenate([jnp.swapaxes(M, 1, 2), R], axis=2)], axis=1)
+        eye = jnp.eye(n + m, dtype=Q.dtype)
+        W = jax.vmap(lambda h: jax.scipy.linalg.cho_solve(jax.scipy.linalg.cho_factor(h), eye))(H)
+        W_N = jax.scipy.linalg.cho_solve(jax.scipy.linalg.cho_factor(Q[-1]), jnp.eye(n, dtype=Q.dtype))
+        G = jnp.concatenate([A, B], axis=2)                       # (N, n, n+m)
+        GW = jnp.einsum("tij,tjk->tik", G, W)                     # (N, n, n+m)
+        Wxx = jnp.concatenate([W[:, :n, :n], W_N[None]])          # (N+1, n, n)
+        diag = Wxx.at[1:].add(jnp.einsum("tij,tkj->tik", GW, G))
+        diag = 0.5 * (diag + jnp.swapaxes(diag, 1, 2))
+        lower = -GW[:, :, :n]                                     # Psi[k+1, k]
+        g = jnp.concatenate([q[:-1], r], axis=1)                  # (N, n+m)
+        v = jnp.einsum("tij,tj->ti", W, g)
+        v_N = W_N @ q[-1]
+        Cv = jnp.concatenate([v[:, :n], v_N[None]]).at[1:].add(-jnp.einsum("tij,tj->ti", G, v))
+        rhs = (-c - Cv)[..., None]
+        lam = cholesky_factor_and_solve(diag, lower, rhs)[-1][..., 0]
+        Ct_lam = jnp.concatenate([lam[:-1], jnp.zeros((N, m), Q.dtype)], axis=1) \
+            - jnp.einsum("tji,tj->ti", G, lam[1:])
+        z = -jnp.einsum("tij,tj->ti", W, g + Ct_lam)
+        x_N = -W_N @ (q[-1] + lam[-1])
+        return jnp.concatenate([z[:, :n], x_N[None]]), z[:, n:]
+
+    return solve

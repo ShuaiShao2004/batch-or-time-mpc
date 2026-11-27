@@ -19,6 +19,7 @@ cuda = ["jax[cuda12]==0.7.2"]
 baselines = [
     "jax-bidirectional-tree-rake-compress==0.3.6",
     "absl-py>=2",
+    "socu==0.1.0",
 ]
 sim = [
     "mujoco==3.3.7",
