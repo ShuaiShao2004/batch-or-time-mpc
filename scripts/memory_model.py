@@ -27,7 +27,13 @@ def main() -> None:
     parser.add_argument("--validate", action="store_true", help="also run once and read the peak")
     parser.add_argument("--label", default="")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--skip-existing", action="store_true", help="skip rows already in --out")
     args = parser.parse_args()
+    done = set()
+    if args.skip_existing and args.out.exists():
+        for line in args.out.read_text().splitlines():
+            row = json.loads(line)
+            done.add((row["n"], row["m"], row["N"], row["B"], row["dtype"], row["solver"]))
 
     import jax
     import jax.numpy as jnp
@@ -50,6 +56,8 @@ def main() -> None:
                 abstract = LQProblem(*(jax.ShapeDtypeStruct(s, dtype) for s in shapes))
                 input_bytes = sum(int(np.prod(s)) for s in shapes) * dtype.itemsize
                 for spec in args.solvers:
+                    if (n, m, N, B, args.dtype, spec) in done:
+                        continue
                     name, options = harness.parse_variant(spec)
                     row = {"label": args.label, "n": n, "m": m, "N": N, "B": B, "dtype": args.dtype,
                            "solver": spec, "input_bytes": input_bytes}

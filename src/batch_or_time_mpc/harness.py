@@ -30,6 +30,7 @@ class Protocol(NamedTuple):
     rounds: int = 3
     repeats: int = 20
     seed: int = 0
+    spin_seconds: float = 1.0
 
 
 def parse_variant(spec: str) -> tuple[str, dict]:
@@ -46,12 +47,32 @@ def _elapsed_ms(function, *args) -> float:
     return (perf_counter_ns() - start) / 1e6
 
 
-def calibration(device, repeats: int = 50) -> dict:
-    """Null-op dispatch floor and a fixed FP32 matmul canary on `device`."""
+_SPIN = {}
+
+
+def spin(device, seconds: float) -> int:
+    """Keep the GPU busy with a fixed matmul for `seconds` so clocks reach their loaded state.
+    GPU clocks drop while the host compiles or verifies; timing right after that would include
+    the ramp. Returns the number of kernels launched."""
+    if device not in _SPIN:
+        matrix = jax.device_put(jnp.ones((2048, 2048), jnp.float32), device)
+        _SPIN[device] = (jax.jit(lambda a: a @ a).lower(matrix).compile(), matrix)
+    kernel, matrix = _SPIN[device]
+    end = perf_counter_ns() + int(seconds * 1e9)
+    count = 0
+    while perf_counter_ns() < end:
+        jax.block_until_ready(kernel(matrix))
+        count += 1
+    return count
+
+
+def calibration(device, repeats: int = 50, warm_seconds: float = 2.0) -> dict:
+    """Null-op dispatch floor and a fixed FP32 matmul canary on `device`, after a warm spin."""
     scalar = jax.device_put(jnp.zeros((), jnp.float32), device)
     null = jax.jit(lambda x: x + 1).lower(scalar).compile()
     matrix = jax.device_put(jnp.ones((2048, 2048), jnp.float32), device)
     canary = jax.jit(lambda a: a @ a).lower(matrix).compile()
+    spin(device, warm_seconds)
     for _ in range(5):
         jax.block_until_ready(null(scalar))
         jax.block_until_ready(canary(matrix))
@@ -154,6 +175,7 @@ def measure_batch(problems, references, solvers: dict, device, dtype, protocol: 
         executables[spec] = executable
         del states, controls
 
+    record["spin_kernels"] = spin(device, protocol.spin_seconds) if executables else 0
     for executable in executables.values():
         for _ in range(protocol.warmups):
             jax.block_until_ready(executable(device_data))
