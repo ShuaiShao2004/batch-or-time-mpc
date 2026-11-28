@@ -24,11 +24,12 @@ from batch_or_time_mpc.lq import LQProblem, load, verify
 
 
 def is_oom(error: Exception) -> bool:
-    # XLA reports a failed autotuning search (when its scratch allocations do not fit) as
-    # "No valid config found" rather than RESOURCE_EXHAUSTED.
+    # XLA reports a failed autotuning search (when its scratch allocations or the reference run
+    # do not fit) as "No valid config found" or "No reference output found" rather than
+    # RESOURCE_EXHAUSTED.
     text = str(error)
     return any(key in text for key in ("RESOURCE_EXHAUSTED", "Out of memory", "out of memory",
-                                       "No valid config found"))
+                                       "No valid config found", "No reference output found"))
 
 
 def main() -> int:

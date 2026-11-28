@@ -8,6 +8,11 @@ Outputs, in the output directory:
   accuracy.txt   accuracy checks that did not pass, per solver and workload
   segments.png   speedup over the faster mpx solver per (N, B), annotated with the best L, and
                  time against segment length for a few representative configurations
+  drift.txt      with --replace: mpx serial times of the two runs, as a check that timings of
+                 separate runs are comparable
+
+With --replace DIR, the L = N entries (timings and checks) are taken from the reports in DIR,
+for example a re-timing of L = N alone; all other entries come from the main reports.
 """
 
 import argparse
@@ -32,13 +37,53 @@ def parse(name):
     return (match.group(1), int(match.group(2))) if match else (name, None)
 
 
+def replace_full_horizon(reports, directory: Path, drift_path: Path) -> None:
+    """Substitute the L = N solver of every report by the one in the matching report of `directory`."""
+    others = {}
+    for path in directory.glob("*.json"):
+        other = json.loads(path.read_text())
+        others[(other["robot"], other["N"], other["dtype"])] = other
+    ratios, lines = [], []
+    for report in reports:
+        other = others.get((report["robot"], report["N"], report["dtype"]))
+        name = f"seg_serial_L{report['N']}"
+        if other is None:
+            raise SystemExit(f"no replacement report for {report['robot']} N={report['N']} {report['dtype']}")
+        report["checks"][name] = other["checks"][name]
+        points = {point["B"]: point for point in other["points"]}
+        for point in report["points"]:
+            replacement = points[point["B"]]["solvers"]
+            point["solvers"][name] = replacement[name]
+            old, new = point["solvers"].get("mpx_serial", {}), replacement.get("mpx_serial", {})
+            if old.get("status") != new.get("status"):
+                # Near the memory limit a configuration can fit in one run and not in the other; the
+                # mpx serial entry of the replacement run is used so that both come from one run.
+                point["solvers"]["mpx_serial"] = new
+                lines.append(f"{report['robot']:>9} N={report['N']:<4} {report['dtype']} B={point['B']:<5} "
+                             f"mpx_serial status {old.get('status')} -> {new.get('status')}; replaced")
+            elif old.get("median_ms") and new.get("median_ms"):
+                ratios.append(new["median_ms"] / old["median_ms"])
+                lines.append(f"{report['robot']:>9} N={report['N']:<4} {report['dtype']} B={point['B']:<5} "
+                             f"mpx_serial {old['median_ms']:9.3f} -> {new['median_ms']:9.3f} ms "
+                             f"({ratios[-1]:.3f})")
+    ratios = np.array(ratios)
+    head = (f"# mpx serial time in the replacement run / in the main run, {len(ratios)} cells: "
+            f"median {np.median(ratios):.3f}, 5th percentile {np.percentile(ratios, 5):.3f}, "
+            f"95th percentile {np.percentile(ratios, 95):.3f}")
+    drift_path.write_text(head + "\n" + "\n".join(lines) + "\n")
+    print(head)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--replace", type=Path, help="reports whose L = N entries replace the main ones")
     args = parser.parse_args()
     reports = [json.loads(path.read_text()) for path in sorted(args.reports.glob("*.json"))]
     args.output.mkdir(parents=True, exist_ok=True)
+    if args.replace:
+        replace_full_horizon(reports, args.replace, args.output / "drift.txt")
 
     rows = []
     for report in reports:

@@ -289,35 +289,43 @@ def _solve(problem: LQProblem, L: int, mode: str):
     K, k = jax.vmap(segment_riccati)(P_end, p_end, steps)
 
     # Phase 4: states at segment starts, then rollout inside every segment.
+    if segments == 1:
+        # Plain rollout, as in the serial Riccati solver; the closed-loop matrices A + BK are not
+        # needed when no affine maps have to be composed.
+        def plain(x, step):
+            A_t, B_t, c_t, K_t, k_t = step
+            u = _mv(K_t, x) + k_t
+            return _mv(A_t, x) + _mv(B_t, u) + c_t, (x, u)
+
+        final, (xs, us) = jax.lax.scan(plain, x0, (steps.A[0], steps.B[0], steps.c[0], K[0], k[0]))
+        return jnp.concatenate([xs, final[None]])[:horizon + 1], us[:horizon]
+
     Phi = steps.A + steps.B @ K
     phi = _mv(steps.B, k) + steps.c
-    if segments == 1:
-        starts = x0[None]
+    def compose(maps):
+        def body(acc, step):
+            G, g = acc
+            S, s = step
+            return (S @ G, _mv(S, g) + s), None
+
+        identity = (jnp.eye(n, dtype=x0.dtype), jnp.zeros(n, x0.dtype))
+        total, _ = jax.lax.scan(body, identity, maps)
+        return total
+
+    G, g = jax.vmap(compose)((Phi[:-1], phi[:-1]))  # segments 0 .. K-2
+    if mode == "serial":
+        def forward(x, segment_map):
+            x_next = _mv(segment_map[0], x) + segment_map[1]
+            return x_next, x_next
+
+        _, later_starts = jax.lax.scan(forward, x0, (G, g))
     else:
-        def compose(maps):
-            def body(acc, step):
-                G, g = acc
-                S, s = step
-                return (S @ G, _mv(S, g) + s), None
+        def chain(earlier, later_):
+            return later_[0] @ earlier[0], _mv(later_[0], earlier[1]) + later_[1]
 
-            identity = (jnp.eye(n, dtype=x0.dtype), jnp.zeros(n, x0.dtype))
-            total, _ = jax.lax.scan(body, identity, maps)
-            return total
-
-        G, g = jax.vmap(compose)((Phi[:-1], phi[:-1]))  # segments 0 .. K-2
-        if mode == "serial":
-            def forward(x, segment_map):
-                x_next = _mv(segment_map[0], x) + segment_map[1]
-                return x_next, x_next
-
-            _, later_starts = jax.lax.scan(forward, x0, (G, g))
-        else:
-            def chain(earlier, later_):
-                return later_[0] @ earlier[0], _mv(later_[0], earlier[1]) + later_[1]
-
-            G_all, g_all = jax.lax.associative_scan(chain, (G, g))
-            later_starts = _mv(G_all, jnp.broadcast_to(x0, g_all.shape)) + g_all
-        starts = jnp.concatenate([x0[None], later_starts])
+        G_all, g_all = jax.lax.associative_scan(chain, (G, g))
+        later_starts = _mv(G_all, jnp.broadcast_to(x0, g_all.shape)) + g_all
+    starts = jnp.concatenate([x0[None], later_starts])
 
     def rollout(x, segment):
         def body(x, step):
