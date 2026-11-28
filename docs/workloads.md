@@ -32,7 +32,7 @@ h1 的 KKT 矩阵 1-范数条件数约为 1e13。FP32 下 mpx scan 在 N=32 至 
 
 ## 运行
 
-以下结果均在 Lab010 服务器（单卡 RTX 4090）上运行，命令从仓库根目录执行。mpx 完整源码位于 `data/upstream/mpx-full`（固定提交 76ac402，求解器子模块取自 `fetch_sources.py` 下载的同一提交）。负载数据约 11 GB，放在该服务器的 NFS 盘 `/ext_workspace`。
+以下结果均在 Lab010 服务器（单卡 RTX 4090）上运行，命令从仓库根目录执行。mpx 完整源码位于 `data/upstream/mpx-full`（固定提交 76ac402，求解器子模块 jax_ocp_solvers 为提交 2b7cbac）；`fetch_sources.py` 只下载其中 Go2 所需的部分，完整源码需按这两个提交号取得，Lab010 上 `data/upstream` 的副本保存在 NFS 盘 `/ext_workspace/lichenxi/batch-or-time-mpc/upstream`。负载数据约 11 GB，放在该服务器的 NFS 盘 `/ext_workspace`。
 
 ```bash
 tmux new-session -d -s bot-grid \
