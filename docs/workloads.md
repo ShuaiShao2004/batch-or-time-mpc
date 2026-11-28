@@ -32,11 +32,11 @@ h1 的 KKT 矩阵 1-范数条件数约为 1e13。FP32 下 mpx scan 在 N=32 至 
 
 ## 运行
 
-在 Lab010 上从仓库根目录执行。mpx 完整源码位于 `data/upstream/mpx-full`（固定提交 76ac402，求解器子模块取自 `fetch_sources.py` 下载的同一提交）。负载数据约 10 GB，放在共享盘。
+以下结果均在 Lab010 服务器（单卡 RTX 4090）上运行，命令从仓库根目录执行。mpx 完整源码位于 `data/upstream/mpx-full`（固定提交 76ac402，求解器子模块取自 `fetch_sources.py` 下载的同一提交）。负载数据约 11 GB，放在该服务器的 NFS 盘 `/ext_workspace`。
 
 ```bash
 tmux new-session -d -s bot-grid \
   "WORKLOADS=/ext_workspace/lichenxi/batch-or-time-mpc/workloads RUN=$PWD/runs/workload-grid scripts/run_workload_grid.sh"
 ```
 
-进度追加在 `runs/workload-grid/status.txt`，各步骤日志在 `runs/workload-grid/logs/`，结束后汇总写入 `runs/workload-grid/summary/`。脚本可以中断后重新执行，已完成的导出（目录内有 `.complete`）和已完成的计时报告会被跳过。停止运行用 `tmux kill-session -t bot-grid`。
+进度追加在 `runs/workload-grid/status.txt`，各步骤日志在 `runs/workload-grid/logs/`，结束后汇总写入 `runs/workload-grid/summary/`。脚本可以中断后重新执行，已完成的导出（目录内有 `.complete`）和已完成的计时报告会被跳过。停止运行用 `tmux kill-session -t bot-grid`。Lab010 上仓库中的 `runs/` 是指向 NFS 盘 `/ext_workspace/lichenxi/batch-or-time-mpc/runs` 的软链接，各次运行的状态文件、日志和逐配置的原始计时报告都保存在那里。
