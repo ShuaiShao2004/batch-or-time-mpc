@@ -57,13 +57,15 @@ def family_and_N(pool: str):
     return family, int(N)
 
 
-def load(directory: Path, max_load: float | None = None, exclude_power_cap: bool = False):
-    """Nested data: slices[(pool, dtype)][block][rep][B][spec] = samples; plus statuses and errors."""
+def load(directories, max_load: float | None = None, exclude_power_cap: bool = False):
+    """Nested data: slices[(pool, dtype)][block][rep][B][spec] = samples; plus statuses and errors.
+    Several run directories (main grid plus refinement rounds) are merged; block ids differ."""
     slices = defaultdict(lambda: defaultdict(dict))
     status = defaultdict(list)
     errors = defaultdict(lambda: defaultdict(list))
     names = {}
-    for path in sorted(directory.glob("*.a*.json")):
+    paths = sorted(p for directory in directories for p in directory.glob("*.a*.json"))
+    for path in paths:
         match = JOB.match(path.name)
         if not match:
             continue
@@ -275,7 +277,7 @@ def h1_family(stars, alpha_factor):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("directory", type=Path)
+    parser.add_argument("directory", type=Path, nargs="+", help="grid run directories (main and refinement)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--max-load", type=float, default=None, help="sensitivity: drop processes above this load")
     parser.add_argument("--exclude-power-cap", action="store_true", help="sensitivity: drop power-capped processes")

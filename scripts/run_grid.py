@@ -49,7 +49,7 @@ def job_list(grid: dict, skip: dict) -> tuple[list[dict], list[dict]]:
                 for replicate in range(item.get("processes", grid["run"].get("processes", 6))):
                     mode = item.get("data_mode", "pool")
                     prefix = item.get("tag", Path(pool).name + ("" if mode == "pool" else f"-{mode}"))
-                    name = f"{prefix}.{dtype}.b{block_index}.r{replicate}"
+                    name = f"{prefix}.{dtype}.b{block_index + item.get('block_offset', 0)}.r{replicate}"
                     seed = int(hashlib.sha256(f"{grid['run']['seed']}:{name}".encode()).hexdigest()[:8], 16)
                     jobs.append({"id": name, "slice": index, "pool": pool, "dtype": dtype,
                                  "batches": kept, "exclude": exclude, "solvers": item["solvers"], "seed": seed,
