@@ -76,9 +76,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("grid", type=Path)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--gpus", nargs="+", help="override [run].gpus (e.g. another host)")
+    parser.add_argument("--cores", nargs="+", help="override [run].cores, one core set per GPU")
+    parser.add_argument("--name-suffix", default="", help="appended to [run].name")
     args = parser.parse_args()
     grid = tomllib.loads(args.grid.read_text())
     run = grid["run"]
+    overrides = {"gpus": args.gpus, "cores": args.cores}
+    for key, value in overrides.items():
+        if value:
+            run[key] = value
+    run["name"] += args.name_suffix
     out = ROOT / "runs" / run["name"]
     out.mkdir(parents=True, exist_ok=True)
     skip = {}
@@ -86,7 +94,10 @@ def main() -> None:
         for row in json.loads((ROOT / run["skip_file"]).read_text()):
             skip.setdefault((row["pool"], row["dtype"], int(row["B"])), set()).update(row["solvers"])
     jobs, skipped = job_list(grid, skip)
-    (out / "grid.toml").write_text(args.grid.read_text())
+    note = "".join(f"# override {k} = {json.dumps(v)}\n" for k, v in overrides.items() if v)
+    if args.name_suffix:
+        note += f"# override name = {json.dumps(run['name'])}\n"
+    (out / "grid.toml").write_text(note + args.grid.read_text())
     (out / "skipped.json").write_text(json.dumps(skipped, indent=1) + "\n")
     print(f"{len(jobs)} jobs, {len(skipped)} skipped cells -> {out}", flush=True)
     if args.dry_run:
