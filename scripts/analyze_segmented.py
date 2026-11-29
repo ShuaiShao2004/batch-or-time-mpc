@@ -25,6 +25,7 @@ import json
 import re
 import sys
 from collections import defaultdict
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -40,17 +41,13 @@ SEG = re.compile(r"seg_scan_L(\d+)$")
 ENDPOINT = "seg_scan_L512"
 
 
+@cache
 def scenario_map(pool: Path) -> dict:
-    cache = pool / "scenarios.json"
-    if cache.exists():
-        return json.loads(cache.read_text())
-    mapping = {p.name: str(load_problem(p)[1].get("scenario", p.stem))
-               for p in sorted(pool.glob("*.npz")) if not p.name.startswith("reference-")}
-    try:
-        cache.write_text(json.dumps(mapping) + "\n")
-    except OSError:
-        pass
-    return mapping
+    existing = pool / "scenarios.json"
+    if existing.exists():
+        return json.loads(existing.read_text())
+    return {p.name: str(load_problem(p)[1].get("scenario", p.stem))
+            for p in sorted(pool.glob("*.npz")) if not p.name.startswith("reference-")}
 
 
 def validity(errors, pools: dict, rng) -> dict:

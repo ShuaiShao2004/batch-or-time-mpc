@@ -211,6 +211,12 @@ B 要用可信的实测数据回答四个问题：
   - 闭环只覆盖 B=1。
 - 记一本算力台账。
 
+#### 分段网格与复现
+
+成员 A 的段间模式以 `seg_(serial|scan|schur|schur_cr)_L<length>` 接入，段长上限为 N。两卡的 `grid-segmented-*.toml` 配置使用 `mpx_serial`、`mpx_scan`、`serial_unroll4` 和 scan 分段点 L ∈ {1, 2, 4, 8, 16, 32}（L < N），另加 `seg_scan_L512` 作为 L = N 的串行端点。带 `apools` 的配置使用 `import_member_a_pools.py` 导入的 `a_*` 题库，按轨迹聚类，仅用于探索。`analyze_segmented.py` 汇总分段结果，`analyze_h2h3.py` 在本分支题库上检验 H2/H3。配置与变更见 [计时框架](harness.md#成员-a-的分段求解器)和[预注册偏离 7–13](preregistration.md#偏离记录)。
+
+使用 `scripts/regenerate.sh` 从运行目录重新生成分析输出，`scripts/gpu_hours.py` 统计有日志的 GPU 尝试时长，`scripts/compare_bstar.py` 对照 server010 单独分析与合并分析的 B\* 区间。参数和统计口径见[离线分析](harness.md#离线分析)。
+
 **总工时约 120–170 h，GPU 约 40–70 小时（4090）加 15–25 小时（A100）。** 进度紧时，按 §8 的顺序砍。
 
 ---
@@ -431,3 +437,5 @@ B 要用可信的实测数据回答四个问题：
      - HPIPM 单核解 Go2 N=25 约 0.8 ms，小 B 时快于 GPU；
      - socu 走对偶 Schur 转换，在 FP32 下失败。
   6. 这些改动来自一轮独立审稿（5 项严重、9 项主要），处理方式记在预注册 §11。
+
+- v0.5（11-29）补充分段网格接入、离线复现命令与 GPU 台账说明。统计判据及采集变更见预注册偏离 7–13。

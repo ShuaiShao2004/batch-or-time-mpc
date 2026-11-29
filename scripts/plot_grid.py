@@ -22,6 +22,8 @@ COLORS = {"serial_unroll4": "#176673", "mpx_serial": "#5aa3a8", "mpx_serial@nocm
           "mpx_scan": "#986221", "scan_solve": "#d19a4a", "rlqr_serial": "#4b5d9c", "rlqr_scan": "#9c4b8a",
           "socu_dual": "#7a7a7a"}
 STATE = {"quad": 12, "srbd": 13, "go2": 61, "h1": 75}
+IMPORTED = {"a_go2": "go2", "a_go2inv": "go2", "a_h1": "h1", "a_srbd": "srbd"}
+STATE.update({family: STATE[robot] for family, robot in IMPORTED.items()})
 
 
 def family_and_N(pool):
@@ -100,31 +102,38 @@ def main() -> None:
         plt.close(figure)
 
     # 3. B* across state size, per N and precision
-    figure, axes = plt.subplots(1, 2, figsize=(9, 3.6), layout="constrained", sharey=True)
-    for axis, dtype in zip(axes, ("float32", "float64")):
-        series = defaultdict(list)
-        for key, entry in bstar.items():
-            pool, d = key.split("|")
-            family, N = family_and_N(pool)
-            n = STATE.get(family) or int(family.split("-n")[1])
-            star = entry.get("speed_primary", {}).get("B_star")
-            if d != dtype or not star or star[0] is None:
-                continue
-            series[N].append((n, star[0], star[1]))
-        for N, points in sorted(series.items()):
-            points.sort()
-            n, low, high = zip(*points)
-            mid = [math.sqrt(max(l, 0.5) * h) if math.isfinite(h) else max(l, 0.5) * 2 for l, h in zip(low, high)]
-            axis.errorbar(n, mid, yerr=[np.array(mid) - np.maximum(low, 0.5),
-                                        np.where(np.isfinite(high), np.array(high) - mid, 0)],
-                          marker="o", ms=3, capsize=2, label=f"N={N}")
-        axis.set_xscale("log", base=2)
-        axis.set_yscale("log", base=2)
-        axis.set_xlabel("State size n")
-        axis.set_title(dtype, fontsize=10)
-        axis.grid(alpha=0.25)
-    axes[0].set_ylabel("B* (primary, speed)")
-    axes[1].legend(fontsize=7, frameon=False)
+    panels = defaultdict(lambda: defaultdict(list))
+    for key, entry in bstar.items():
+        pool, dtype = key.split("|")
+        star = entry.get("speed_primary", {}).get("B_star")
+        if not star or any(v is None or math.isnan(v) for v in star):
+            continue
+        family, N = family_and_N(pool)
+        synthetic = family.startswith("syn-n")
+        n = int(family.removeprefix("syn-n")) if synthetic else STATE[family]
+        imported = family if family in IMPORTED else ""
+        panels[synthetic, dtype][N, imported].append((n, *star))
+
+    figure, axes = plt.subplots(2, 2, figsize=(9, 7), layout="constrained", sharey=True)
+    for row, (synthetic, group) in enumerate(((False, "Robot"), (True, "Synthetic"))):
+        for axis, dtype in zip(axes[row], ("float32", "float64")):
+            for (N, imported), points in sorted(panels[synthetic, dtype].items()):
+                n, low, high = zip(*sorted(points))
+                mid = [math.sqrt(max(l, 0.5) * h) if math.isfinite(h) else max(l, 0.5) * 2
+                       for l, h in zip(low, high)]
+                axis.errorbar(n, mid, yerr=[np.array(mid) - np.maximum(low, 0.5),
+                                           np.where(np.isfinite(high), np.array(high) - mid, 0)],
+                              marker="o", ms=4, capsize=2, linestyle="none" if imported else "-",
+                              markerfacecolor="none" if imported else None,
+                              label=f"{imported} N={N}" if imported else f"N={N}")
+            axis.set_xscale("log", base=2)
+            axis.set_yscale("log", base=2)
+            axis.set_xlabel("State size n")
+            axis.set_title(f"{group} · {dtype}", fontsize=10)
+            axis.grid(alpha=0.25)
+            if panels[synthetic, dtype]:
+                axis.legend(fontsize=7, frameon=False)
+        axes[row, 0].set_ylabel("B* (primary, speed)")
     figure.savefig(figures / "bstar-vs-n.png", dpi=170)
     plt.close(figure)
     print(f"figures in {figures}")

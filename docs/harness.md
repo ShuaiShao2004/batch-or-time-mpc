@@ -20,6 +20,12 @@
 | `rlqr_serial` / `rlqr_scan` | `regularized_lqr_jax`（固定提交，对偶正则取 0） |
 | `socu_dual` | 对偶 Schur 补转换后用 socu 求解，再恢复原变量；要求每段 Hessian 正定 |
 
+## 成员 A 的分段求解器
+
+`solvers.py` 通过 `seg_(serial|scan|schur|schur_cr)_L<length>` 解析名称，按单题接口接入统一计时和校验。实际段长取 min(L, N)。在当前 N ≤ 512 的分段网格里，`seg_scan_L512` 是单段串行 Riccati 端点。
+
+`configs/grid-segmented-{4090,a100}.toml` 使用本分支的 Go2、H1 和 SRBD 题库，每格 6 个进程。`configs/grid-segmented-apools-{4090,a100}.toml` 使用 `scripts/import_member_a_pools.py` 导入的 `a_*` 题库，每格 4 个进程，覆盖 Go2、H1 的 N = 256、512 和 Go2 逆动力学的 N = 25、128、512。导入脚本将 `go2_inv` 写成 `a_go2inv`，将轨迹 ID 作为场景 ID。两组配置均计时 `mpx_serial`、`mpx_scan`、`serial_unroll4`，以及小于 N 的 `seg_scan_L{1,2,4,8,16,32}` 和 `seg_scan_L512`，单任务时限为 5400 秒。硬件迁移、统计协议与超时变更见 [预注册偏离 7–13](preregistration.md#偏离记录)。
+
 ## 一个计时进程
 
 `scripts/run_block.py` 负责一个（题库, 精度, B 块）：
@@ -49,3 +55,10 @@
 - 两种方法比较：每个进程里取同一次重复中两者耗时的对数比，进程取中位数，再对进程做 cluster bootstrap。
 - 每格判为四类：赢、输、等价（TOST，90% 置信区间落在 ±log(1+SESOI) 内）、不确定。
 - B\*：对数比曲线在 log₂B 上的变号点，线性插值；bootstrap 时每个 B 独立抽进程，不变号的抽样记为"截断"。
+
+## 离线分析
+
+- `analyze_segmented.py` 汇总合法段长、延迟和基线对比。`analyze_h2h3.py` 使用本分支题库检验 H2/H3，并可读入同 GPU 的 `h1.json` 做 Holm 校正。导入题库只用于探索性分析。
+- `gpu_hours.py RUN ... [--out CSV]` 从 `events.jsonl` 汇总已结束的尝试，重试和超时均计入总时长。退出码为 0 且标为有效的尝试单独计时。缺日志的运行显示 `n/a`，CSV 默认写入 `analysis-out/`。
+- `compare_bstar.py SERVER010_ANALYSIS MERGED_ANALYSIS [--out CSV]` 比较主比较速度版 B\* 的区间及重叠情况，并报告合并区间几何中点除以 server010 区间几何中点。仅两侧均为正且有限的区间计算比值，CSV 默认写入 `analysis-out/`。`analyze_grid.py` 接受多个运行目录，常规加密用独立的块编号。同块同进程序号会覆盖计时样本，合并桥接复测时先在独立输出目录中给复测报告分配不冲突的进程序号。
+- `scripts/regenerate.sh DATA_ROOT [OUT_ROOT [SEGMENTED_DATA_ROOT]]` 用保存的报告重建 4090/A100 网格及图、精度、闭环、分段、H2/H3 和台账，缺数据的步骤会打印跳过原因。默认输出到当前目录下的 `analysis-out/`，可用 `PYTHON` 指定解释器。

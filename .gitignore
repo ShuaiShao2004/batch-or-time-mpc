@@ -18,3 +18,7 @@ jax_cache/
 # Generated datasets and experiment runs
 /data
 /runs
+
+# Generated analysis artifacts
+/analysis-out/
+/out/
