@@ -11,9 +11,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+jax_cache/
 .DS_Store
 .env
 
 # Generated datasets and experiment runs
 /data/
-/runs/
+/runs

@@ -166,3 +166,78 @@ def verify(problem, states, controls, reference, dtype=None) -> dict:
         "max_control_error": float(np.max(np.abs(controls - ref_controls))),
         "max_dynamics_residual": float(np.max(np.abs(states[1:] - predicted))),
     }
+
+
+def sparse_kkt(problem: LQProblem):
+    """Sparse KKT matrix and right-hand side in the ordering used by `dense_reference`."""
+    from scipy import sparse
+
+    horizon, n, m = problem.B.shape
+    p = LQProblem(*(np.asarray(array, dtype=np.float64) for array in problem))
+    S = (horizon + 1) * n
+    size = S + horizon * m
+    rows, cols, vals = [], [], []
+
+    def block(r0, c0, matrix):
+        i, j = np.nonzero(matrix)
+        rows.append(i + r0); cols.append(j + c0); vals.append(matrix[i, j])
+
+    sym = lambda X: 0.5 * (X + X.T)
+    identity = np.eye(n)
+    for t in range(horizon + 1):
+        block(t * n, t * n, sym(p.Q[t]))
+    block(size, 0, identity); block(0, size, identity)
+    for t in range(horizon):
+        x, u, lam = t * n, S + t * m, size + (t + 1) * n
+        block(u, u, sym(p.R[t])); block(x, u, p.M[t]); block(u, x, p.M[t].T)
+        for r0, c0, matrix in ((lam, x, -p.A[t]), (lam, u, -p.B[t]), (lam, x + n, identity)):
+            block(r0, c0, matrix); block(c0, r0, matrix.T)
+    order = size + S
+    K = sparse.csc_matrix(
+        (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(order, order)
+    )
+    rhs = np.concatenate((-p.q.ravel(), -p.r.ravel(), p.c.ravel()))
+    return K, rhs, S, size
+
+
+def sparse_reference(problem: LQProblem, condition=False):
+    """FP64 sparse LU solution of the KKT system with one step of iterative refinement.
+
+    Returns (states, controls) and, with `condition`, also the 1-norm condition number estimate.
+    """
+    from scipy.sparse.linalg import LinearOperator, onenormest, splu
+
+    horizon, n, m = problem.B.shape
+    K, rhs, S, size = sparse_kkt(problem)
+    lu = splu(K)
+    z = lu.solve(rhs)
+    z += lu.solve(rhs - K @ z)
+    states, controls = z[:S].reshape(horizon + 1, n), z[S:size].reshape(horizon, m)
+    if not condition:
+        return states, controls
+    inverse = LinearOperator(K.shape, matvec=lu.solve, rmatvec=lambda v: lu.solve(v, trans="T"),
+                             dtype=np.float64)
+    estimate = float(abs(K).sum(axis=0).max() * onenormest(inverse))
+    return states, controls, estimate
+
+
+def is_strictly_convex(problem: LQProblem) -> bool:
+    """True when every Riccati matrix R_t + B_t' P_{t+1} B_t is positive definite (Cholesky in FP64).
+
+    For an LQ problem this holds exactly when the problem is strictly convex in the controls.
+    """
+    p = LQProblem(*(np.asarray(a, dtype=np.float64) for a in problem))
+    horizon = p.B.shape[0]
+    P = 0.5 * (p.Q[horizon] + p.Q[horizon].T)
+    for t in range(horizon - 1, -1, -1):
+        A, B = p.A[t], p.B[t]
+        G = p.R[t] + B.T @ P @ B
+        try:
+            L = np.linalg.cholesky(0.5 * (G + G.T))
+        except np.linalg.LinAlgError:
+            return False
+        H = B.T @ P @ A + p.M[t].T
+        K = -np.linalg.solve(L.T, np.linalg.solve(L, H))
+        P = p.Q[t] + A.T @ P @ A + K.T @ H
+        P = 0.5 * (P + P.T)
+    return True
