@@ -5,6 +5,8 @@ the input arrays. Upstream mpx code (jax_ocp_solvers) is imported, never edited;
 reuse its step functions and change only what their names say.
 """
 
+import functools
+import re
 from collections.abc import Callable
 
 import jax
@@ -23,13 +25,35 @@ def register(name: str):
     return wrap
 
 
+SEGMENTED = re.compile(r"seg_(serial|scan|schur|schur_cr)_L(\d+)")
+
+
+def _factory(name: str):
+    """Fixed entries, plus the segmented family `seg_<mode>_L<length>` (member A, segmented.py)."""
+    if name in SOLVERS:
+        return SOLVERS[name]
+    match = SEGMENTED.fullmatch(name)
+    if match:
+        return lambda: _segmented(match.group(1), int(match.group(2)))
+    return None
+
+
 def build(names=None) -> dict[str, Callable]:
     """Return {name: single-problem solve} for the requested registry entries."""
     names = list(SOLVERS) if names is None else list(names)
-    unknown = sorted(set(names) - set(SOLVERS))
+    unknown = sorted(name for name in names if _factory(name) is None)
     if unknown:
-        raise KeyError(f"unknown solvers: {unknown}; known: {sorted(SOLVERS)}")
-    return {name: SOLVERS[name]() for name in names}
+        raise KeyError(f"unknown solvers: {unknown}; known: {sorted(SOLVERS)} and seg_<mode>_L<length>")
+    return {name: _factory(name)() for name in names}
+
+
+def _segmented(mode: str, length: int):
+    """Member A's segmented Riccati solver with segment length `length` (capped at N) and
+    inter-segment mode `mode`; L = N is the plain serial Riccati recursion, L = 1 a full scan."""
+    from . import segmented
+    if mode not in segmented.MODES or length < 1:
+        raise KeyError(f"bad segmented solver {mode} L={length}")
+    return functools.partial(segmented._solve, L=length, mode=mode)
 
 
 def _mpx():

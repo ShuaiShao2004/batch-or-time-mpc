@@ -1,0 +1,59 @@
+# Exploratory (not pre-registered): member A's segmented solver (seg_scan_L<length>, L capped at N;
+# seg_scan_L512 is the L = N endpoint) against the mpx pair and serial_unroll4, interleaved in
+# the same processes. Pools imported from member A (scripts/import_member_a_pools.py). Analysed by scripts/analyze_segmented.py.
+
+[run]
+name = "segmented-apools-4090"
+seed = 20261205
+gpus = ["0", "1"]
+cores = ["2-5", "6-9"]
+max_load = 150
+warmups = 5
+rounds = 3
+repeats = 20
+processes = 4
+max_attempts = 3
+timeout = 1800
+skip_file = "configs/skip-segmented-4090.json"
+
+[[slices]]
+pool = "data/a_go2-n256"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16], [64, 256]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+
+[[slices]]
+pool = "data/a_go2-n512"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16], [64, 256]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+
+[[slices]]
+pool = "data/a_h1-n256"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16], [64, 256]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+
+[[slices]]
+pool = "data/a_h1-n512"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16], [64, 256]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+
+[[slices]]
+pool = "data/a_go2inv-n25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16], [64, 256], [1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L512"]
+
+[[slices]]
+pool = "data/a_go2inv-n128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16], [64, 256], [1024, 4096]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+
+[[slices]]
+pool = "data/a_go2inv-n512"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16], [64, 256]]
+solvers = ["mpx_serial", "mpx_scan", "serial_unroll4", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]

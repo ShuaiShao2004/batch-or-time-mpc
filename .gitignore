@@ -16,5 +16,5 @@ jax_cache/
 .env
 
 # Generated datasets and experiment runs
-/data/
+/data
 /runs
