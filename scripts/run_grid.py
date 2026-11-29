@@ -154,7 +154,8 @@ def main() -> None:
                 env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu, CUDA_DEVICE_ORDER="PCI_BUS_ID", XLA_FLAGS="",
                            XLA_PYTHON_CLIENT_PREALLOCATE="false", OPENBLAS_NUM_THREADS="1",
                            OMP_NUM_THREADS="1",
-                           PYTHONPATH=str(ROOT / "data/upstream/jax_ocp_solvers"))
+                           PYTHONPATH=os.pathsep.join(str(ROOT / "data/upstream" / name)
+                                                     for name in ("jax_ocp_solvers", "regularized_lqr_jax")))
                 started = time.time()
                 with (out / f"{job['id']}.a{attempt}.log").open("w") as stream:
                     # own process group, so a timeout also stops the telemetry sampler it started
