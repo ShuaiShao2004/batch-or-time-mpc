@@ -32,13 +32,22 @@ analyze() {
 
 for gpu in 4090 a100; do
     case $gpu in
-        4090) title="RTX 4090" ;;
-        a100) title="A100" ;;
+        4090) title="RTX 4090"; refinement=grid-4090-refine1-h010 ;;
+        a100) title="A100"; refinement=grid-a100-refine1 ;;
     esac
     if [[ -d "$runs/grid-$gpu" ]]; then
         echo "Run: grid-$gpu analysis and figures"
         analyze "$data" analyze_grid.py "$runs/grid-$gpu" --out "$out/grid-$gpu"
         analyze "$data" plot_grid.py "$out/grid-$gpu" --title "$title"
+        if [[ -d "$runs/$refinement" ]]; then
+            echo "Run: grid-$gpu merged with $refinement"
+            analyze "$data" analyze_grid.py "$runs/grid-$gpu" "$runs/$refinement" --out "$out/grid-$gpu-merged"
+            analyze "$data" plot_grid.py "$out/grid-$gpu-merged" --title "$title"
+            if [[ "$gpu" == 4090 ]]; then
+                analyze "$data" compare_bstar.py "$out/grid-4090" "$out/grid-4090-merged" \
+                    --out "$out/bstar-4090-comparison.csv"
+            fi
+        fi
     else
         echo "Skip: grid-$gpu analysis and figures (missing run directory)"
     fi
