@@ -1,0 +1,15 @@
+# Functional smoke, not a formal performance grid.
+[run]
+name = "member-c-smoke"
+
+[[slices]]
+pool = "data/syn-n4-N5"
+dtypes = ["float32", "float64"]
+blocks = [[1, 2, 3, 4]]
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L2", "seg_scan_L4", "seg_scan_L512", "seg_serial_L2"]
+
+[[slices]]
+pool = "data/syn-n4-N7"
+dtypes = ["float32", "float64"]
+blocks = [[1, 3]]
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L2", "seg_scan_L4", "seg_scan_L512", "seg_serial_L2"]

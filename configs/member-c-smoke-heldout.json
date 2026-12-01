@@ -1,0 +1,38 @@
+[
+  {
+    "pool": "syn-n4-N5",
+    "dtype": "float32",
+    "B": 1,
+    "heldout": false
+  },
+  {
+    "pool": "syn-n4-N5",
+    "dtype": "float64",
+    "B": 1,
+    "heldout": false
+  },
+  {
+    "pool": "syn-n4-N5",
+    "dtype": "float32",
+    "B": 2,
+    "heldout": false
+  },
+  {
+    "pool": "syn-n4-N5",
+    "dtype": "float64",
+    "B": 2,
+    "heldout": false
+  },
+  {
+    "pool": "syn-n4-N5",
+    "dtype": "float32",
+    "B": 4,
+    "heldout": false
+  },
+  {
+    "pool": "syn-n4-N5",
+    "dtype": "float64",
+    "B": 4,
+    "heldout": false
+  }
+]

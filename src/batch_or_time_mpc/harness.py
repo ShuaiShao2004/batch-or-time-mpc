@@ -55,6 +55,8 @@ def spin(device, seconds: float) -> int:
     """Keep the GPU busy with a fixed matmul for `seconds` so clocks reach their loaded state.
     GPU clocks drop while the host compiles or verifies; timing right after that would include
     the ramp. Returns the number of kernels launched."""
+    if seconds <= 0:
+        return 0
     if device not in _SPIN:
         matrix = jax.device_put(jnp.ones((2048, 2048), jnp.float32), device)
         _SPIN[device] = (jax.jit(lambda a: a @ a).lower(matrix).compile(), matrix)
@@ -71,7 +73,8 @@ def calibration(device, repeats: int = 50, warm_seconds: float = 2.0) -> dict:
     """Null-op dispatch floor and a fixed FP32 matmul canary on `device`, after a warm spin."""
     scalar = jax.device_put(jnp.zeros((), jnp.float32), device)
     null = jax.jit(lambda x: x + 1).lower(scalar).compile()
-    matrix = jax.device_put(jnp.ones((2048, 2048), jnp.float32), device)
+    size = 64 if device.platform == "cpu" else 2048
+    matrix = jax.device_put(jnp.ones((size, size), jnp.float32), device)
     canary = jax.jit(lambda a: a @ a).lower(matrix).compile()
     spin(device, warm_seconds)
     for _ in range(5):
@@ -120,7 +123,8 @@ def check_summary(checks) -> dict:
     }
 
 
-def measure_batch(problems, references, solvers: dict, device, dtype, protocol: Protocol, log=print) -> dict:
+def measure_batch(problems, references, solvers: dict, device, dtype, protocol: Protocol,
+                  log=print, *, kkt_diagnostics=False) -> dict:
     """Compile, verify and interleave-time every variant in `solvers` ({spec: single-problem fn})."""
     rng = np.random.default_rng(protocol.seed)
     batch = stack(problems)
@@ -171,6 +175,13 @@ def measure_batch(problems, references, solvers: dict, device, dtype, protocol: 
             raise TypeError(f"{spec} returned {states.dtype}/{controls.dtype}, expected {dtype}")
         checks = [verify(p, x, u, ref) for p, x, u, ref in zip(problems, states, controls, references, strict=True)]
         entry["checks"] = check_summary(checks)
+        if kkt_diagnostics:
+            from .selector_diagnostics import kkt_residual
+
+            entry["kkt_diagnostics"] = [
+                kkt_residual(p, x, u) if np.isfinite(x).all() and np.isfinite(u).all() else None
+                for p, x, u in zip(problems, states, controls, strict=True)
+            ]
         entry["status"] = "ok" if entry["checks"]["passed"] == len(checks) else "accuracy_fail"
         entry["rounds_ms"] = []
         executables[spec] = executable

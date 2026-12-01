@@ -11,4 +11,5 @@
 - [Go2 固定时域预实验](docs/go2-pilot.md)
 - [第一轮数据生成与计时命令](docs/lq-smoke.md)
 - [开发与实验约定](docs/development.md)
+- [C 部分代价模型、策略选择与留出评估](docs/selector-experiments.md)
 - [仓库内开发指引](AGENTS.md)

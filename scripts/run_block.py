@@ -56,6 +56,10 @@ def main() -> int:
     parser.add_argument("--max-load", type=float, default=None, help="invalidate if 1-min load exceeds this")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--no-telemetry", action="store_true")
+    parser.add_argument("--platform", choices=("gpu", "cpu"), default="gpu",
+                        help="CPU is for pipeline and numerical smoke checks")
+    parser.add_argument("--kkt-diagnostics", action="store_true",
+                        help="record inferred-dual KKT residuals outside timing, without changing legality")
     args = parser.parse_args()
     if args.out.exists():
         parser.error(f"{args.out} exists; runs are append-only")
@@ -74,12 +78,25 @@ def main() -> int:
         print(message, flush=True)
         log_lines.append(message)
 
-    device = jax.devices("gpu")[0]
+    device = jax.devices(args.platform)[0]
     index = telemetry.physical_gpu() or str(device.id)
-    manifest = telemetry.environment({"argv": vars(args) | {"pool": str(args.pool), "out": str(args.out),
-                                                         "split": str(args.split) if args.split else None}})
+    on_gpu = args.platform == "gpu"
+    manifest = telemetry.environment({"platform": args.platform, "device_kind": device.device_kind,
+                                      "argv": vars(args) | {"pool": str(args.pool), "out": str(args.out),
+                                                             "split": str(args.split) if args.split else None}})
+    if on_gpu and manifest.get("gpu") is None:
+        manifest.update(gpu=telemetry.gpu_static(index), gpu_index=index)
+    if not on_gpu:
+        manifest.update(gpu=None, gpu_index=None)
     uuid = (manifest.get("gpu") or {}).get("uuid")
-    start_state = {"host": telemetry.host_load(), "gpu_processes": telemetry.gpu_processes(uuid)}
+
+    def host_state():
+        return {"host": telemetry.host_load(), "gpu_processes": telemetry.gpu_processes(uuid) if on_gpu else []}
+
+    def calibrate():
+        return harness.calibration(device) if on_gpu else harness.calibration(device, repeats=12, warm_seconds=0)
+
+    start_state = host_state()
 
     scenarios = None
     if args.split:
@@ -95,11 +112,11 @@ def main() -> int:
     rng = np.random.default_rng(args.seed)
 
     telemetry_path = args.out.with_suffix(".gpu.csv")
-    context = telemetry.Telemetry(index, telemetry_path) if not args.no_telemetry else None
+    context = telemetry.Telemetry(index, telemetry_path) if on_gpu and not args.no_telemetry else None
     if context:
         context.__enter__()
     try:
-        calibration_start = harness.calibration(device)
+        calibration_start = calibrate()
         points = []
         for B in rng.permutation(batch_sizes).tolist():
             tile_seed = args.seed if args.tile_seed is None else args.tile_seed
@@ -108,7 +125,7 @@ def main() -> int:
                 indices = np.full_like(indices, indices[0])
             log(f"{args.pool.name} {args.dtype} N={horizon} B={B}")
             protocol = harness.Protocol(args.warmups, args.rounds, args.repeats,
-                                        args.seed * 100_003 + B)
+                                        args.seed * 100_003 + B, 1.0 if on_gpu else 0.0)
             batch_problems = [cast[i] for i in indices]
             if args.data_mode == "nan":
                 batch_problems = [p._replace(q=np.full_like(p.q, np.nan)) if j % 2 else p
@@ -117,18 +134,18 @@ def main() -> int:
             record = harness.measure_batch(
                 batch_problems, [references[i] for i in indices],
                 {spec: fn for spec, fn in variants.items() if spec not in excluded},
-                device, dtype, protocol, log,
+                device, dtype, protocol, log, kkt_diagnostics=args.kkt_diagnostics,
             )
             for spec in sorted(excluded & set(variants)):
                 record["variants"][spec] = {"status": "skipped_by_model"}
             record["problem_indices"] = indices.tolist()
             points.append(record)
-        calibration_end = harness.calibration(device)
+        calibration_end = calibrate()
     finally:
         if context:
             context.__exit__(None, None, None)
 
-    end_state = {"host": telemetry.host_load(), "gpu_processes": telemetry.gpu_processes(uuid)}
+    end_state = host_state()
     reasons = []
     own = os.getpid()
     for when, state in (("start", start_state), ("end", end_state)):
@@ -146,7 +163,7 @@ def main() -> int:
     canary = np.array(calibration_start["canary_ms"])
     mad = float(np.median(np.abs(canary - np.median(canary))))
     drift = abs(calibration_end["canary_median_ms"] - calibration_start["canary_median_ms"])
-    if drift > max(0.10 * calibration_start["canary_median_ms"], 3 * mad):
+    if on_gpu and drift > max(0.10 * calibration_start["canary_median_ms"], 3 * mad):
         reasons.append(f"canary_drift:{drift:.4f}ms")
     gpu_events = summarize_telemetry(telemetry_path) if context else None
     if gpu_events and gpu_events["thermal_samples"]:
@@ -158,6 +175,7 @@ def main() -> int:
         "data_mode": args.data_mode,
         "workload": {"pool": str(args.pool), "N": horizon, "n": n, "m": m, "pool_size": len(cast),
                      "scenarios": sorted({str(meta.get("scenario")) for meta in metas}),
+                     "scenario_by_index": [str(meta.get("scenario") or meta["file"]) for meta in metas],
                      "input_hashes": hashes, "input_transform": "symmetrized Q and R"},
         "dtype": args.dtype,
         "solvers": args.solvers,
