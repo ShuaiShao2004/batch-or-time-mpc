@@ -1,0 +1,428 @@
+{
+  "hardware": [
+    "gpu",
+    "NVIDIA A100-SXM4-80GB",
+    "server-007-a100",
+    "81920",
+    "575.57.08",
+    "250.00",
+    "0.7.2",
+    "0.7.2"
+  ],
+  "kind": "selector-score-v1",
+  "labels_sha256": "7e13bab531e7ef5c9f9451a7e9a0f87af92daf7d724912bcb2d80e7b6248026f",
+  "metrics": {
+    "all": {
+      "always_scan": {
+        "cells": 140,
+        "cells_with_oracle": 136,
+        "coverage": 0.6470588235294118,
+        "latency_error_count": 0,
+        "max_regret": 12.836393926390437,
+        "mean_regret": 2.9984361607616163,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 1.436705869582856,
+        "oracle_matches": 0,
+        "outcomes": {
+          "insufficient_processes": 1,
+          "no_choice": 1,
+          "no_legal_oracle": 4,
+          "numerically_invalid": 38,
+          "ok": 88,
+          "unavailable": 8
+        },
+        "p95_regret": 10.598814156708945,
+        "valid_selections": 88,
+        "within_10_percent": 0
+      },
+      "always_serial": {
+        "cells": 140,
+        "cells_with_oracle": 136,
+        "coverage": 1.0,
+        "latency_error_count": 0,
+        "max_regret": 5.199213115394285,
+        "mean_regret": 0.49498883121528936,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 0.10983738912731522,
+        "oracle_matches": 12,
+        "outcomes": {
+          "no_legal_oracle": 4,
+          "ok": 136
+        },
+        "p95_regret": 2.0761003003546143,
+        "valid_selections": 136,
+        "within_10_percent": 61
+      },
+      "calibrated": {
+        "cells": 140,
+        "cells_with_oracle": 136,
+        "coverage": 0.9926470588235294,
+        "latency_error_count": 888,
+        "max_regret": 4.4243969255504725,
+        "mean_regret": 0.15140397740455797,
+        "median_absolute_relative_latency_error": 0.3157277090737667,
+        "median_regret": 0.0,
+        "oracle_matches": 77,
+        "outcomes": {
+          "no_legal_oracle": 4,
+          "numerically_invalid": 1,
+          "ok": 135
+        },
+        "p95_regret": 0.8045544956428878,
+        "valid_selections": 135,
+        "within_10_percent": 109
+      },
+      "fixed_segment": {
+        "cells": 140,
+        "cells_with_oracle": 136,
+        "coverage": 0.875,
+        "latency_error_count": 0,
+        "max_regret": 9.636703807888424,
+        "mean_regret": 2.314406469603088,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 1.575709510507021,
+        "oracle_matches": 1,
+        "outcomes": {
+          "insufficient_processes": 3,
+          "no_legal_oracle": 4,
+          "numerically_invalid": 12,
+          "ok": 119,
+          "unavailable": 2
+        },
+        "p95_regret": 6.617847235371175,
+        "valid_selections": 119,
+        "within_10_percent": 4
+      },
+      "lookup": {
+        "cells": 140,
+        "cells_with_oracle": 136,
+        "coverage": 1.0,
+        "latency_error_count": 0,
+        "max_regret": 3.7992729669206735,
+        "mean_regret": 0.12272896835129238,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 0.0,
+        "oracle_matches": 74,
+        "outcomes": {
+          "no_legal_oracle": 4,
+          "ok": 136
+        },
+        "p95_regret": 0.38910303297941723,
+        "valid_selections": 136,
+        "within_10_percent": 103
+      },
+      "microbench": {
+        "cells": 140,
+        "cells_with_oracle": 136,
+        "coverage": 0.9926470588235294,
+        "latency_error_count": 888,
+        "max_regret": 4.4243969255504725,
+        "mean_regret": 0.15140397740455797,
+        "median_absolute_relative_latency_error": 0.3157277090737667,
+        "median_regret": 0.0,
+        "oracle_matches": 77,
+        "outcomes": {
+          "no_legal_oracle": 4,
+          "numerically_invalid": 1,
+          "ok": 135
+        },
+        "p95_regret": 0.8045544956428878,
+        "valid_selections": 135,
+        "within_10_percent": 109
+      },
+      "threshold": {
+        "cells": 140,
+        "cells_with_oracle": 136,
+        "coverage": 0.0,
+        "latency_error_count": 0,
+        "max_regret": null,
+        "mean_regret": null,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": null,
+        "oracle_matches": 0,
+        "outcomes": {
+          "no_choice": 136,
+          "no_legal_oracle": 4
+        },
+        "p95_regret": null,
+        "valid_selections": 0,
+        "within_10_percent": 0
+      }
+    },
+    "float32": {
+      "always_scan": {
+        "cells": 70,
+        "cells_with_oracle": 69,
+        "coverage": 0.4057971014492754,
+        "latency_error_count": 0,
+        "max_regret": 6.296581217360847,
+        "mean_regret": 2.0378207781629656,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 1.2237795369962656,
+        "oracle_matches": 0,
+        "outcomes": {
+          "no_legal_oracle": 1,
+          "numerically_invalid": 38,
+          "ok": 28,
+          "unavailable": 3
+        },
+        "p95_regret": 6.180808284670858,
+        "valid_selections": 28,
+        "within_10_percent": 0
+      },
+      "always_serial": {
+        "cells": 70,
+        "cells_with_oracle": 69,
+        "coverage": 1.0,
+        "latency_error_count": 0,
+        "max_regret": 5.199213115394285,
+        "mean_regret": 0.47513634472183686,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 0.10796443965298885,
+        "oracle_matches": 8,
+        "outcomes": {
+          "no_legal_oracle": 1,
+          "ok": 69
+        },
+        "p95_regret": 1.9928953998086425,
+        "valid_selections": 69,
+        "within_10_percent": 29
+      },
+      "calibrated": {
+        "cells": 70,
+        "cells_with_oracle": 69,
+        "coverage": 0.9855072463768116,
+        "latency_error_count": 447,
+        "max_regret": 4.4243969255504725,
+        "mean_regret": 0.2051836797404915,
+        "median_absolute_relative_latency_error": 0.2874549030517006,
+        "median_regret": 0.006988644987504178,
+        "oracle_matches": 32,
+        "outcomes": {
+          "no_legal_oracle": 1,
+          "numerically_invalid": 1,
+          "ok": 68
+        },
+        "p95_regret": 0.9686049558919759,
+        "valid_selections": 68,
+        "within_10_percent": 51
+      },
+      "fixed_segment": {
+        "cells": 70,
+        "cells_with_oracle": 69,
+        "coverage": 0.7971014492753623,
+        "latency_error_count": 0,
+        "max_regret": 5.0917204335147375,
+        "mean_regret": 1.8533171843767884,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 1.3663174678219252,
+        "oracle_matches": 0,
+        "outcomes": {
+          "insufficient_processes": 1,
+          "no_legal_oracle": 1,
+          "numerically_invalid": 12,
+          "ok": 55,
+          "unavailable": 1
+        },
+        "p95_regret": 4.5163465510704395,
+        "valid_selections": 55,
+        "within_10_percent": 1
+      },
+      "lookup": {
+        "cells": 70,
+        "cells_with_oracle": 69,
+        "coverage": 1.0,
+        "latency_error_count": 0,
+        "max_regret": 3.7992729669206735,
+        "mean_regret": 0.1572884111306463,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 0.0,
+        "oracle_matches": 35,
+        "outcomes": {
+          "no_legal_oracle": 1,
+          "ok": 69
+        },
+        "p95_regret": 0.4914880080475486,
+        "valid_selections": 69,
+        "within_10_percent": 50
+      },
+      "microbench": {
+        "cells": 70,
+        "cells_with_oracle": 69,
+        "coverage": 0.9855072463768116,
+        "latency_error_count": 447,
+        "max_regret": 4.4243969255504725,
+        "mean_regret": 0.2051836797404915,
+        "median_absolute_relative_latency_error": 0.2874549030517006,
+        "median_regret": 0.006988644987504178,
+        "oracle_matches": 32,
+        "outcomes": {
+          "no_legal_oracle": 1,
+          "numerically_invalid": 1,
+          "ok": 68
+        },
+        "p95_regret": 0.9686049558919759,
+        "valid_selections": 68,
+        "within_10_percent": 51
+      },
+      "threshold": {
+        "cells": 70,
+        "cells_with_oracle": 69,
+        "coverage": 0.0,
+        "latency_error_count": 0,
+        "max_regret": null,
+        "mean_regret": null,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": null,
+        "oracle_matches": 0,
+        "outcomes": {
+          "no_choice": 69,
+          "no_legal_oracle": 1
+        },
+        "p95_regret": null,
+        "valid_selections": 0,
+        "within_10_percent": 0
+      }
+    },
+    "float64": {
+      "always_scan": {
+        "cells": 70,
+        "cells_with_oracle": 67,
+        "coverage": 0.8955223880597015,
+        "latency_error_count": 0,
+        "max_regret": 12.836393926390437,
+        "mean_regret": 3.4467233393076535,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 1.5434176436757674,
+        "oracle_matches": 0,
+        "outcomes": {
+          "insufficient_processes": 1,
+          "no_choice": 1,
+          "no_legal_oracle": 3,
+          "ok": 60,
+          "unavailable": 5
+        },
+        "p95_regret": 11.122061068686998,
+        "valid_selections": 60,
+        "within_10_percent": 0
+      },
+      "always_serial": {
+        "cells": 70,
+        "cells_with_oracle": 67,
+        "coverage": 1.0,
+        "latency_error_count": 0,
+        "max_regret": 5.189803391500938,
+        "mean_regret": 0.5154339292458601,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 0.12281639778511488,
+        "oracle_matches": 4,
+        "outcomes": {
+          "no_legal_oracle": 3,
+          "ok": 67
+        },
+        "p95_regret": 1.7922509824133015,
+        "valid_selections": 67,
+        "within_10_percent": 32
+      },
+      "calibrated": {
+        "cells": 70,
+        "cells_with_oracle": 67,
+        "coverage": 1.0,
+        "latency_error_count": 441,
+        "max_regret": 1.958618614926107,
+        "mean_regret": 0.09682159294420752,
+        "median_absolute_relative_latency_error": 0.3340416241127864,
+        "median_regret": 0.0,
+        "oracle_matches": 45,
+        "outcomes": {
+          "no_legal_oracle": 3,
+          "ok": 67
+        },
+        "p95_regret": 0.5891663428785637,
+        "valid_selections": 67,
+        "within_10_percent": 58
+      },
+      "fixed_segment": {
+        "cells": 70,
+        "cells_with_oracle": 67,
+        "coverage": 0.9552238805970149,
+        "latency_error_count": 0,
+        "max_regret": 9.636703807888424,
+        "mean_regret": 2.710655074094439,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 1.7532308927758908,
+        "oracle_matches": 1,
+        "outcomes": {
+          "insufficient_processes": 2,
+          "no_legal_oracle": 3,
+          "ok": 64,
+          "unavailable": 1
+        },
+        "p95_regret": 7.35390849316928,
+        "valid_selections": 64,
+        "within_10_percent": 3
+      },
+      "lookup": {
+        "cells": 70,
+        "cells_with_oracle": 67,
+        "coverage": 1.0,
+        "latency_error_count": 0,
+        "max_regret": 1.206727678308432,
+        "mean_regret": 0.08713790041434585,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": 0.0,
+        "oracle_matches": 39,
+        "outcomes": {
+          "no_legal_oracle": 3,
+          "ok": 67
+        },
+        "p95_regret": 0.35498818677767524,
+        "valid_selections": 67,
+        "within_10_percent": 53
+      },
+      "microbench": {
+        "cells": 70,
+        "cells_with_oracle": 67,
+        "coverage": 1.0,
+        "latency_error_count": 441,
+        "max_regret": 1.958618614926107,
+        "mean_regret": 0.09682159294420752,
+        "median_absolute_relative_latency_error": 0.3340416241127864,
+        "median_regret": 0.0,
+        "oracle_matches": 45,
+        "outcomes": {
+          "no_legal_oracle": 3,
+          "ok": 67
+        },
+        "p95_regret": 0.5891663428785637,
+        "valid_selections": 67,
+        "within_10_percent": 58
+      },
+      "threshold": {
+        "cells": 70,
+        "cells_with_oracle": 67,
+        "coverage": 0.0,
+        "latency_error_count": 0,
+        "max_regret": null,
+        "mean_regret": null,
+        "median_absolute_relative_latency_error": null,
+        "median_regret": null,
+        "oracle_matches": 0,
+        "outcomes": {
+          "no_choice": 67,
+          "no_legal_oracle": 3
+        },
+        "p95_regret": null,
+        "valid_selections": 0,
+        "within_10_percent": 0
+      }
+    }
+  },
+  "plan_sha256": "d7bcdc51fa60ace0323931f2bce0ed30a21ea115279706d7396ccb186bbd7f64",
+  "prediction_sha256": "60755a0494a342510fd9e5a1aae54f58db70acf17dc6057d6f47392f716ae2a1",
+  "process_reports": 360,
+  "profile_hosts": [
+    "server-006-a100"
+  ],
+  "same_profile_host": false
+}
