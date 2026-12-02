@@ -1,0 +1,75 @@
+[run]
+name = "member-abc-5090"
+seed = 5090
+
+[[slices]]
+pool = "data/member-abc-5090/go2-n25"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64]]
+processes = 6
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L512"]
+tile_seed = 5090
+
+[[slices]]
+pool = "data/member-abc-5090/syn-n16-N64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64, 128]]
+processes = 6
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+tile_seed = 5090
+
+[[slices]]
+pool = "data/member-abc-5090/syn-n16-N128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64, 128]]
+processes = 6
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+tile_seed = 5090
+
+[[slices]]
+pool = "data/member-abc-5090/syn-n8-N16"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64, 256]]
+processes = 4
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L512", "seg_serial_L4", "seg_schur_L4", "seg_schur_cr_L4"]
+tile_seed = 5090
+
+[[slices]]
+pool = "data/member-abc-5090/quad-N16"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64, 256]]
+processes = 4
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L512"]
+tile_seed = 5090
+
+[[slices]]
+pool = "data/member-abc-5090/quad-N64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64, 256]]
+processes = 4
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+tile_seed = 5090
+
+[[slices]]
+pool = "data/member-abc-5090/syn-n16-N256"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64]]
+processes = 4
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+tile_seed = 5090
+
+[[slices]]
+pool = "data/member-abc-5090/go2-n64"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64]]
+processes = 6
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+tile_seed = 5090
+
+[[slices]]
+pool = "data/member-abc-5090/go2-n128"
+dtypes = ["float32", "float64"]
+blocks = [[1, 4, 16, 64]]
+processes = 6
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+tile_seed = 5090

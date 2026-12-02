@@ -41,8 +41,11 @@ def measure(args):
         raise ValueError("positive batches/repeats and a new output path are required")
     index = telemetry.physical_gpu() or "0"
     gpu = telemetry.gpu_static(index) if args.platform == "gpu" else {}
-    if args.platform == "gpu" and (not gpu.get("uuid") or telemetry.gpu_processes(gpu["uuid"])):
-        raise RuntimeError("H4 measure requires an identifiable, idle GPU")
+    if args.platform == "gpu" and not gpu.get("uuid"):
+        raise RuntimeError("H4 measure requires an identifiable GPU")
+    start_processes = telemetry.gpu_processes(gpu["uuid"]) if gpu else []
+    if start_processes and not args.allow_shared_gpu:
+        raise RuntimeError("H4 measure requires an idle GPU")
     jax.config.update("jax_enable_x64", args.dtype == "float64")
     jax.config.update("jax_default_matmul_precision", "highest")
     jax.config.update("jax_compilation_cache_dir", None)
@@ -95,7 +98,7 @@ def measure(args):
                         with jax.profiler.TraceAnnotation(f"member-c-h4:{mode}:{key}:B={B}"):
                             jax.block_until_ready(calls[mode][key](batch))
     foreign = [p for p in telemetry.gpu_processes(gpu["uuid"]) if p["pid"] != os.getpid()] if gpu else []
-    if foreign:
+    if foreign and not args.allow_shared_gpu:
         raise RuntimeError(f"another GPU process appeared: {foreign}")
     environment = telemetry.environment()
     environment.update(gpu=gpu or None, gpu_index=index if gpu else None)
@@ -103,6 +106,8 @@ def measure(args):
                      "device": device.device_kind, "environment": environment,
                      "input_hashes": hashes, "tile_seed": args.tile_seed,
                      "start": start_state, "end": telemetry.host_load(),
+                     "shared_gpu_allowed": args.allow_shared_gpu and bool(gpu),
+                     "foreign_gpu_processes": {"start": start_processes, "end": foreign},
                      "trace_batch": B if args.trace_dir else None, "cells": cells})
 
 
@@ -122,6 +127,7 @@ def main():
     m.add_argument("--pool", type=Path, required=True)
     m.add_argument("--dtype", choices=("float32", "float64"), required=True)
     m.add_argument("--platform", choices=("cpu", "gpu"), default="gpu")
+    m.add_argument("--allow-shared-gpu", action="store_true")
     m.add_argument("--batches", default="1,2,4")
     m.add_argument("--repeats", type=int, default=5)
     m.add_argument("--warmups", type=int, default=2)

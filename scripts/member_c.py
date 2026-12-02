@@ -55,7 +55,8 @@ def calibrate_command(args):
     gpu = telemetry.gpu_static(index) if platform == "gpu" else {}
     if platform == "gpu" and not gpu.get("uuid"):
         raise RuntimeError(f"cannot identify GPU {index} with nvidia-smi")
-    if gpu and telemetry.gpu_processes(gpu["uuid"]):
+    start_processes = telemetry.gpu_processes(gpu["uuid"]) if gpu else []
+    if start_processes and not args.allow_shared_gpu:
         raise RuntimeError(f"GPU {index} is occupied; use an idle GPU for calibration")
     jax.config.update("jax_default_matmul_precision", "highest")
     jax.config.update("jax_compilation_cache_dir", None)
@@ -75,13 +76,15 @@ def calibrate_command(args):
             n, m, widths, np.dtype(dtype), device, args.warmups, args.repeats, args.rounds, args.seed,
         )
         foreign = [p for p in telemetry.gpu_processes(gpu["uuid"]) if p["pid"] != os.getpid()] if gpu else []
-        if foreign:
+        if foreign and not args.allow_shared_gpu:
             raise RuntimeError(f"foreign processes appeared during calibration: {foreign}")
         output = args.out / f"n{n}-m{m}-{dtype}.json"
         write(output, {
             "kind": "selector-microbench-v1", "platform": platform, "device": device.device_kind,
             "n": n, "m": m, "dtype": dtype, "environment": environment,
             "start": start, "end": telemetry.host_load(),
+            "shared_gpu_allowed": args.allow_shared_gpu and bool(gpu),
+            "foreign_gpu_processes": {"start": start_processes, "end": foreign},
             "protocol": {key: getattr(args, key) for key in ("warmups", "repeats", "rounds", "seed")},
             **profiles,
         })
@@ -225,6 +228,7 @@ def main():
 
     calibration = command("calibrate", calibrate_command)
     calibration.add_argument("--pool", action="append")
+    calibration.add_argument("--allow-shared-gpu", action="store_true")
     calibration.add_argument("--widths", default="1,2,4,8,16,32,64,128,256,512")
     calibration.add_argument("--warmups", type=int, default=5)
     calibration.add_argument("--repeats", type=int, default=12)

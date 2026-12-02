@@ -1,0 +1,39 @@
+[run]
+name = "member-abc-5090"
+seed = 5090
+
+[[slices]]
+pool = "data/member-abc-5090/syn-n16-N64"
+dtypes = ["float64"]
+blocks = [[32]]
+processes = 4
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+tile_seed = 5090
+block_offset = 100
+
+[[slices]]
+pool = "data/member-abc-5090/syn-n8-N16"
+dtypes = ["float32"]
+blocks = [[8]]
+processes = 4
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L512", "seg_serial_L4", "seg_schur_L4", "seg_schur_cr_L4"]
+tile_seed = 5090
+block_offset = 100
+
+[[slices]]
+pool = "data/member-abc-5090/syn-n8-N16"
+dtypes = ["float64"]
+blocks = [[2]]
+processes = 4
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L512", "seg_serial_L4", "seg_schur_L4", "seg_schur_cr_L4"]
+tile_seed = 5090
+block_offset = 100
+
+[[slices]]
+pool = "data/member-abc-5090/quad-N64"
+dtypes = ["float32"]
+blocks = [[128]]
+processes = 4
+solvers = ["mpx_serial", "serial_unroll4", "mpx_scan", "scan_solve", "seg_scan_L1", "seg_scan_L2", "seg_scan_L4", "seg_scan_L8", "seg_scan_L16", "seg_scan_L32", "seg_scan_L512"]
+tile_seed = 5090
+block_offset = 100

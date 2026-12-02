@@ -12,4 +12,5 @@
 - [第一轮数据生成与计时命令](docs/lq-smoke.md)
 - [开发与实验约定](docs/development.md)
 - [C 部分代价模型、策略选择与留出评估](docs/selector-experiments.md)
+- [成员 C 完整工作总结和 5090 最终结果](docs/member-c-project-report.md)
 - [仓库内开发指引](AGENTS.md)

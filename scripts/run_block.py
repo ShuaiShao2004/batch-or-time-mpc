@@ -58,6 +58,8 @@ def main() -> int:
     parser.add_argument("--no-telemetry", action="store_true")
     parser.add_argument("--platform", choices=("gpu", "cpu"), default="gpu",
                         help="CPU is for pipeline and numerical smoke checks")
+    parser.add_argument("--allow-shared-gpu", action="store_true",
+                        help="retain paired timing with foreign GPU processes and record the interference")
     parser.add_argument("--kkt-diagnostics", action="store_true",
                         help="record inferred-dual KKT residuals outside timing, without changing legality")
     args = parser.parse_args()
@@ -150,7 +152,7 @@ def main() -> int:
     own = os.getpid()
     for when, state in (("start", start_state), ("end", end_state)):
         foreign = [p for p in state["gpu_processes"] if p["pid"] != own]
-        if foreign:
+        if foreign and not args.allow_shared_gpu:
             reasons.append(f"foreign_gpu_process_{when}:{[p['pid'] for p in foreign]}")
         if args.max_load is not None and state["host"]["loadavg"][0] > args.max_load:
             reasons.append(f"host_load_{when}:{state['host']['loadavg'][0]:.1f}")
@@ -183,6 +185,7 @@ def main() -> int:
         "calibration": {"start": calibration_start, "end": calibration_end},
         "telemetry_csv": telemetry_path.name if context else None,
         "gpu_events": gpu_events,
+        "shared_gpu_allowed": args.allow_shared_gpu and on_gpu,
         "null_floor_drift_fraction": null_drift_fraction,
         "invalid_reasons": reasons,
         "valid": not reasons,
